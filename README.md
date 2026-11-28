@@ -25,7 +25,6 @@ A free Android university diary with offline timetables, homework and local remi
 - Homework for the next class, a task list and reminders.
 - Disciplines with teachers and study load statistics.
 - Teacher timetable search within the selected university.
-- Compact floating navigation, a classic navigation option, and a long press to return to a section’s main screen.
 - Periodic and evening schedule change checks.
 - Offline schedule sharing and local JSON backups.
 - Light, dark and black themes, Monet dynamic colors and custom accents.
@@ -93,7 +92,6 @@ This project was made possible by donors, plenty of caffeine, Codex, and good mu
 - Домашние задания к следующему занятию, общий список и напоминания.
 - Список дисциплин с преподавателями и статистикой нагрузки.
 - Поиск расписания преподавателя в выбранном вузе.
-- Компактный плавающий док, возможность вернуть классическую панель и долгое нажатие для возврата на главный экран раздела.
 - Периодическая и вечерняя проверка изменений расписания.
 - Обмен расписанием и резервные копии через локальные JSON-файлы.
 - Светлая, тёмная и чёрная темы, динамический акцент Monet и собственный цвет.
