@@ -20,8 +20,6 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
-import android.os.SystemClock
-import android.view.ViewTreeObserver
 
 class MainActivity : AppCompatActivity() {
     private lateinit var diary: DiaryViewModel
@@ -37,18 +35,18 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         diary = ViewModelProvider(this)[DiaryViewModel::class.java]
         openNotification(intent)
-        val loadDeadline = SystemClock.uptimeMillis() + 1500
-        window.decorView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+        var contentReady = false
+        val root = window.decorView
+        root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!diary.state.loaded && SystemClock.uptimeMillis() < loadDeadline) return false
-                window.decorView.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
+                if (contentReady) root.viewTreeObserver.removeOnPreDrawListener(this)
+                return contentReady
             }
         })
         splashScreen.setOnExitAnimationListener { splash ->
             if (!ValueAnimator.areAnimatorsEnabled() || diary.state.performanceMode) splash.remove()
             else ObjectAnimator.ofFloat(splash, "alpha", 1f, 0f).apply {
-                duration = 240
+                duration = 320
                 interpolator = android.view.animation.DecelerateInterpolator()
                 addListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) { splash.remove() }
@@ -58,6 +56,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         setContent {
+            if (!diary.state.loaded) return@setContent
+            SideEffect { contentReady = true }
             val dark = when (diary.state.themeMode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {

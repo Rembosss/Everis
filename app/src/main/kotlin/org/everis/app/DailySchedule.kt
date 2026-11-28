@@ -75,9 +75,11 @@ fun DailySchedule(diary: DiaryViewModel) {
             allLessons, dayCoverage(selectedDay, publishedDays, allLessons, zone)))
     }
     val windowHeight = maxHeight
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val layoutHeight = windowHeight + with(density) { WindowInsets.ime.getBottom(this).toDp() }
     val largeFont = LocalConfiguration.current.fontScale > 1.4f
-    val compact = windowHeight < 620.dp || maxWidth < 360.dp || largeFont
-    val tinyWindow = windowHeight < 460.dp
+    val compact = layoutHeight < 620.dp || maxWidth < 360.dp || largeFont
+    val tinyWindow = layoutHeight < 460.dp
     val compactScroll = rememberScrollState()
     var showDailyTotals by rememberSaveable { mutableStateOf(false) }
     fun navigate(page: Int) {
@@ -107,8 +109,9 @@ fun DailySchedule(diary: DiaryViewModel) {
             navigate(CENTER_DAY + offset.toInt())
         }
     }
-    BackHandler(LocalScreenActive.current && editingId != null) { if (!state.saving) { editingId = null } }
-    Box(Modifier.fillMaxSize()) {
+    val closeEditor = rememberImeDismiss { editingId = null }
+    BackHandler(LocalScreenActive.current && editingId != null) { if (!state.saving) closeEditor() }
+    HomeworkEditorLayer(editingId != null, background = {
     Column(Modifier.fillMaxSize().then(if (tinyWindow) Modifier.verticalScroll(compactScroll) else Modifier)) {
         AnimatedVisibility(true,
             enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
@@ -179,7 +182,8 @@ fun DailySchedule(diary: DiaryViewModel) {
                 }
             }
         }
-        HorizontalPager(state = pager, modifier = if (tinyWindow) Modifier.height(windowHeight * .85f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth(),
+        ScheduleRefreshBox(diary, if (tinyWindow) Modifier.height(windowHeight * .85f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(),
             userScrollEnabled = editingId == null && !navigation.bridging,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = motion.defaultSpatialSpec())) { page ->
             val day = base.plusDays((navigation.contentPage(page) - CENTER_DAY).toLong())
@@ -190,8 +194,16 @@ fun DailySchedule(diary: DiaryViewModel) {
                 editingDisciplineId = lesson.disciplineId; originalText = state.tasks[lesson.id].orEmpty(); draft = originalText
             }) }
         }
+        }
     }
-    HomeworkEditorLayer(editingId != null, modifier = Modifier.matchParentSize()) {
+    AnimatedVisibility(selectedDay != today && editingId == null, modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalNavigationClearance.current + 12.dp),
+        enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = .88f),
+        exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = .88f)) {
+        if (compact) FloatingActionButton(onClick = { navigateDate(today) }) {
+            Icon(painterResource(R.drawable.ic_calendar_agenda), stringResource(R.string.today))
+        } else ExtendedFloatingActionButton(onClick = { navigateDate(today) }) { Text(stringResource(R.string.today)) }
+    }
+    }) {
         val lesson = allLessons.firstOrNull { it.id == editingId } ?: lastEditedLesson
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (lesson != null) LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalNavigationClearance.current + 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -203,13 +215,13 @@ fun DailySchedule(diary: DiaryViewModel) {
                 }
                 item("actions") {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EverisTextButton(onClick = { editingId = null }, enabled = !state.saving) { Text(stringResource(R.string.cancel)) }
+                        EverisTextButton(onClick = closeEditor, enabled = !state.saving) { Text(stringResource(R.string.cancel)) }
                         if (originalText.isNotBlank()) EverisTextButton(onClick = {
-                            diary.deleteHomework(lesson.id, originalText) { editingId = null }
+                            diary.deleteHomework(lesson.id, originalText, closeEditor)
                         }, enabled = !state.saving) { Text(stringResource(R.string.delete_task), color = MaterialTheme.colorScheme.error) }
                         EverisButton(onClick = {
                             diary.saveTask(lesson.copy(disciplineId = editingDisciplineId, disciplineName = editingSubject), draft,
-                                onSaved = { editingId = null }, expectedText = originalText)
+                                onSaved = closeEditor, expectedText = originalText)
                         }, enabled = !state.saving && draft.isNotBlank() && lesson.disciplineId == editingDisciplineId && lesson.disciplineName == editingSubject) {
                             Text(stringResource(R.string.save))
                         }
@@ -218,14 +230,7 @@ fun DailySchedule(diary: DiaryViewModel) {
             }
         }
     }
-    AnimatedVisibility(selectedDay != today && editingId == null, modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalNavigationClearance.current + 12.dp),
-        enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = .88f),
-        exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = .88f)) {
-        if (compact) FloatingActionButton(onClick = { navigateDate(today) }) {
-            Icon(painterResource(R.drawable.ic_calendar_agenda), stringResource(R.string.today))
-        } else ExtendedFloatingActionButton(onClick = { navigateDate(today) }) { Text(stringResource(R.string.today)) }
-    }
-    }
+
     if (showDailyTotals) {
         val summary = remember(selectedDay, allLessons, publishedDays) { summarizeDay(selectedDay, zone, allLessons, dayCoverage(selectedDay, publishedDays, allLessons, zone)) }
         EverisAlertDialog(onDismissRequest = { showDailyTotals = false }, title = { Text(selectedDay.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))) },
@@ -260,15 +265,17 @@ private fun DayPage(day: LocalDate, lessons: List<Lesson>, confirmed: Boolean, d
     val activeIds by remember(day, lessons) { derivedStateOf { activeLessonIds(day, clock.value, lessons, RsueData.zone) } }
     val manualTasks = remember(day, state.homework) { state.homework.filter { it.lessonId == null && it.due.toLocalDate() == day } }
     if (lessons.isEmpty() && manualTasks.isEmpty() && !state.scheduleLoading) {
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        LazyColumn(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(if (confirmed) R.string.day_off else R.string.unknown_day),
                     style = if (confirmed) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
                     fontWeight = if (confirmed) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center)
                 if (state.scheduleFailed) Text(stringResource(R.string.schedule_error), color = MaterialTheme.colorScheme.error)
-                if (!confirmed) EverisOutlinedButton(onClick = { diary.refreshSchedule() }) { Text(stringResource(R.string.refresh)) }
+                if (!confirmed) EverisOutlinedButton(onClick = diary::refreshFromGesture, enabled = !diary.pullRefreshing) { Text(stringResource(R.string.refresh)) }
                 val next = remember(day, state.schedule) { nextStudyDay(day, state.schedule?.lessons.orEmpty(), RsueData.zone) }
                 if (next != null) EverisTonalButton(onClick = { diary.requestDay(next) }) { Text(stringResource(R.string.next_study_day)) }
+            }
             }
         }
     } else LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)

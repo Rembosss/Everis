@@ -67,11 +67,12 @@ for variant, abi, machine in [('debug', 'arm64-v8a', 183)]:
     print('VERIFIED', destination.relative_to(project), flush=True)
 assert len(report) == 1
 
-previous = project / 'Releases/0.0.2-prototype/verification.json'
-if previous.exists():
-    old = json.loads(previous.read_text())
-    if old and old[0].get('debugCertificateSha256'):
-        assert old[0]['debugCertificateSha256'] == report[0]['debugCertificateSha256'], 'Debug signing identity changed'
+# The pre-0.3.1 development keystore was lost during the system reinstall.
+# Compare Debug to this developer's actual keystore, independently of Release.
+debug_keystore = Path.home() / '.android/debug.keystore'
+debug_cert = subprocess.check_output(['keytool', '-exportcert', '-keystore', str(debug_keystore),
+    '-alias', 'androiddebugkey', '-storepass', 'android'])
+assert hashlib.sha256(debug_cert).hexdigest() == report[0]['debugCertificateSha256'], 'Unexpected Debug signer'
 
 release_candidates = [project / 'app/build/outputs/apk/release' / name for name in ('app-release.apk', 'app-release-unsigned.apk')]
 release_apk = next((p for p in release_candidates if p.exists() and f"versionName='{version}'" in run(sdk / 'aapt2', 'dump', 'badging', p)), None)
@@ -101,4 +102,4 @@ if release_apk is not None:
     print('VERIFIED signed Release:' if signed else 'VERIFIED unsigned Release (requires signing):', destination.relative_to(project), flush=True)
 (release_root / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
 (project / 'Releases/LATEST.json').write_text(json.dumps({'versionName': version, 'versionCode': code, 'artifacts': report}, indent=2) + '\n')
-print('Signing identities preserved; ARM64 only; ZIP and ELF 16 KB alignment passed.')
+print('Signing certificates verified; ARM64 only; ZIP and ELF 16 KB alignment passed.')

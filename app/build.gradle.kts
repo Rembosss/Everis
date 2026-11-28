@@ -29,8 +29,8 @@ android {
             providers.gradleProperty("diaryQaApplicationId").getOrElse("org.everis.qa.pre01") else "org.everis.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.3-beta"
+        versionCode = 18
+        versionName = "0.3.1-beta"
         buildConfigField("String", "UPDATE_REPOSITORY", "\"Rembosss/Everis\"")
     }
 

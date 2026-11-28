@@ -46,7 +46,7 @@ fun CalendarScreen(diary: DiaryViewModel) {
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EverisSelect(mode, listOf(MenuChoice(0, stringResource(R.string.calendar_week)), MenuChoice(1, stringResource(R.string.calendar_month))),
-            { mode = it }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            { mode = it }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), containerColor = MaterialTheme.colorScheme.background)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             val previous = stringResource(if (mode == 0) R.string.previous_week else R.string.previous_month)
             val next = stringResource(if (mode == 0) R.string.next_week else R.string.next_month)
@@ -72,7 +72,8 @@ fun CalendarScreen(diary: DiaryViewModel) {
                 Icon(painterResource(R.drawable.ic_chevron_right), next)
             }
         }
-        AnimatedContent(targetState = mode to anchorText, modifier = Modifier.weight(1f).fillMaxWidth().pointerInput(mode, anchorText) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        AnimatedContent(targetState = mode to anchorText, modifier = Modifier.fillMaxSize().pointerInput(mode, anchorText) {
             var distance = 0f
             detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragCancel = { distance = 0f }, onDragEnd = {
                 if (kotlin.math.abs(distance) >= swipeThreshold) {
@@ -204,6 +205,7 @@ fun CalendarScreen(diary: DiaryViewModel) {
                 }
             }
         }
+    }
     }
 }
 

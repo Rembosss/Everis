@@ -23,5 +23,11 @@ object TeacherNames {
         listOf(key to name, (key.substringBeforeLast(':') + ":") to name).distinct()
     }
         .groupBy({ it.first }, { it.second }).mapNotNull { (key, values) -> values.distinct().singleOrNull()?.let { key to it } }.toMap()
+    fun resolveForSubject(name: String, roster: Map<String, String>, subject: Map<String, String>?): String {
+        if ('.' !in name) return name
+        val id = key(name) ?: return name
+        // Resolve a collision only for abbreviated names and documented teaching assignments.
+        return roster[id] ?: subject?.get(id) ?: name
+    }
     fun resolve(name: String, index: Map<String, String>): String = key(name)?.let(index::get) ?: name
 }

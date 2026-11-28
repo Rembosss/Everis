@@ -17,7 +17,8 @@ fun GroupChangeDialog(diary: DiaryViewModel) {
     var subgroup by rememberSaveable { mutableStateOf("") }
     val selected = state.groups.firstOrNull { it.id == selectedId && it.name == query }
     LaunchedEffect(selected?.id) { selected?.let(diary::previewGroup) }
-    EverisAlertDialog(onDismissRequest = { if (!state.saving) diary.cancelGroupChange() },
+    EverisAlertDialog(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+        onDismissRequest = { if (!state.saving) diary.cancelGroupChange() },
         title = { Text(stringResource(R.string.change_group)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             UniversitySelector(diary) { query = ""; selectedId = null; subgroup = "" }

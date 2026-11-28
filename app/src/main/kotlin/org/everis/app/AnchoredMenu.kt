@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
@@ -31,6 +30,7 @@ import androidx.compose.ui.window.PopupProperties
 /** One anchored popup for selectors and editable search; animation never resizes its parent. */
 @Composable
 internal fun AnchoredMenu(expanded: Boolean, widthPx: Int, onDismiss: () -> Unit,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLow,
     focusable: Boolean = true, preferBelow: Boolean = false, maxHeight: Dp = 360.dp,
     scrollable: Boolean = true, reserveWindowHeight: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val visible = remember { MutableTransitionState(false) }
@@ -69,8 +69,7 @@ internal fun AnchoredMenu(expanded: Boolean, widthPx: Int, onDismiss: () -> Unit
         if (reserveWindowHeight) Spacer(Modifier.matchParentSize().pointerInput(Unit) {
             detectTapGestures { dismiss() }
         })
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = containerColor,
             tonalElevation = 0.dp, shadowElevation = 0.dp,
             modifier = Modifier.width(with(density) { widthPx.toDp() })
                 .heightIn(max = with(density) { availableHeight.toDp().coerceIn(1.dp, maxHeight) })

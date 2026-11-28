@@ -69,16 +69,18 @@ data class DiaryState(
     val tasksForReview: List<ReviewTask> = emptyList(),
     val disciplineCourses: List<Pair<String, String>> = emptyList(),
     val disciplineLessons: Map<String, List<Lesson>> = emptyMap(),
-    val teacherNames: Map<String, String> = emptyMap(),
 )
 data class ReviewTask(val id: String, val subject: String, val text: String, val disciplineId: String)
 data class HomeworkRequest(val disciplineId: String, val subject: String, val after: Instant,
     val initialLessonId: String? = null, val editTaskId: String? = null)
 data class ImportedSetup(val group: StudentGroup, val subgroup: String)
 
-class DiaryViewModel(application: Application) : AndroidViewModel(application) {
+class DiaryViewModel(application: Application, private val saved: androidx.lifecycle.SavedStateHandle) : AndroidViewModel(application) {
     private val updateChecker = org.everis.app.updates.UpdateChecker(application)
-    var appUpdate by mutableStateOf<org.everis.app.updates.AppUpdate?>(null)
+    val updateTransfer = org.everis.app.updates.UpdateTransfer(application, viewModelScope, saved)
+    var appUpdate by mutableStateOf(saved.get<String>("updateVersion")?.let { version ->
+        saved.get<String>("updateUrl")?.let { url -> org.everis.app.updates.AppUpdate(version, saved["updateNotes"] ?: "", url) }
+    })
         private set
     var checkingUpdate by mutableStateOf(false)
         private set
@@ -100,7 +102,12 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                 var result = updateChecker.check(manual)
                 if (result == org.everis.app.updates.UpdateResult.Skipped && manualUpdateRequested) result = updateChecker.check(true)
                 when (result) {
-                    is org.everis.app.updates.UpdateResult.Available -> appUpdate = result.update
+                    is org.everis.app.updates.UpdateResult.Available -> if (appUpdate == null) {
+                        appUpdate = result.update
+                        saved["updateVersion"] = result.update.version
+                        saved["updateUrl"] = result.update.downloadUrl
+                        saved["updateNotes"] = result.update.notes
+                    }
                     org.everis.app.updates.UpdateResult.Current -> if (manualUpdateRequested) manualUpdateResult = true
                     org.everis.app.updates.UpdateResult.Failed -> if (manualUpdateRequested) manualUpdateResult = false
                     org.everis.app.updates.UpdateResult.Skipped -> Unit
@@ -110,7 +117,11 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             finally { checkingUpdate = false; automaticUpdateRunning = false; manualUpdateRequested = false }
         }
     }
-    fun dismissAppUpdate() { appUpdate = null }
+    fun dismissAppUpdate() {
+        updateTransfer.cancel()
+        appUpdate = null
+        listOf("updateVersion", "updateUrl", "updateNotes").forEach { saved.remove<String>(it) }
+    }
     fun consumeManualUpdateResult() { manualUpdateResult = null }
 
     var languageOverlayText: String? = null
@@ -150,7 +161,6 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
     private var indexedSchedule: PublishedSchedule? = null
     private var indexedCourses = emptyList<Pair<String, String>>()
     private var indexedLessons = emptyMap<String, List<Lesson>>()
-    private var indexedTeachers = emptyList<String>()
     private val preferenceEdits = PreferenceEdits()
     private var lastCommittedState: DiaryState? = null
     private var lastObservedRaw: String? = null
@@ -192,17 +202,14 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                         if (visible !== indexedSchedule || (visible == null && indexedLessons.isNotEmpty())) {
                             indexedLessons = lessons.groupBy { disciplineKey(it.disciplineName) }
                             indexedCourses = lessons.map { disciplineKey(it.disciplineName) to disciplineTitle(it.disciplineName) }.distinctBy { it.first }
-                            indexedTeachers = lessons.flatMap { it.teachers }.distinct()
                             indexedSchedule = visible
                         }
                         val byDiscipline = indexedLessons
                         val additionalCourses = (homework.map { it.subject } + tasksForReview.map { it.subject })
                             .map { disciplineKey(it) to disciplineTitle(it) }
                         val courses = (indexedCourses + additionalCourses).distinctBy { it.first }.sortedBy { it.second }
-                        val university = group?.university ?: "rsue"
-                        val names = indexedTeachers.associateWith { teacherRepository.fullName(it, university) }
                         DiaryState(loaded = true, groups = groups, group = group,
-                            disciplineCourses = courses, disciplineLessons = byDiscipline, teacherNames = names,
+                            disciplineCourses = courses, disciplineLessons = byDiscipline,
                             completed = json.optBoolean("completed") && group != null, acknowledged = json.optBoolean("betaAcknowledged"), permissionAsked = json.optBoolean("notificationPermissionAsked"),
                             schedule = cachedVisible, tasks = json.tasks(), completedTasks = json.completedTasks(),
                             palette = json.optString("palette", "dynamic"), themeMode = json.optString("themeMode", "system"),
@@ -235,7 +242,6 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val saved = repository.read()
-                saved.selectedGroup()?.let { warmTeacherNames(it.university) }
                 Log.i("Everis", "Protected snapshot loaded")
                 // Silent preload begins on the welcome screen, independently from its animations.
                 if (!saved.optBoolean("completed")) loadGroups() else refreshSchedule(silent = saved.optString("schedule").isNotBlank())
@@ -248,7 +254,7 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun warmTeacherNames(university: String) {
+    fun warmTeacherNames(university: String) {
         if (university != "dstu") return
         viewModelScope.launch {
             withContext(Dispatchers.IO) { runCatching { teacherRepository.refreshCatalog(university) } }
@@ -256,16 +262,10 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshTeacherNames() {
-        val snapshot = state
-        viewModelScope.launch {
-            val names = withContext(Dispatchers.Default) {
-                snapshot.schedule?.lessons.orEmpty().flatMap { it.teachers }.distinct()
-                    .associateWith { teacherRepository.fullName(it, snapshot.group?.university ?: "rsue") }
-            }
-            if (state.group == snapshot.group && state.schedule === snapshot.schedule) state = state.copy(teacherNames = names)
-        }
-    }
+    var teacherCatalogRevision by mutableStateOf(0)
+        private set
+
+    fun refreshTeacherNames() { teacherCatalogRevision++ }
 
     fun selectUniversity(university: String) {
         require(university in UniversitySources.universities)
@@ -359,7 +359,6 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             state = state.copy(changingGroup = false, homeworkRequest = null)
             onSelected()
             if (changing && cached == null) refreshSchedule(group)
-            warmTeacherNames(group.university)
             configureNotifications(repository.read())
         }
     }
@@ -443,6 +442,42 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         }, optimistic = { it.copy(notifications = transform(it.notifications)) }) { configureNotifications(repository.read(), replaceDaily = true) }
     }
 
+    var pullRefreshing by mutableStateOf(false)
+        private set
+    private val manualRefreshMessages = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val pullMessages: kotlinx.coroutines.flow.SharedFlow<Int> = manualRefreshMessages
+
+    fun refreshFromGesture() {
+        val group = state.group ?: return
+        if (pullRefreshing) return
+        pullRefreshing = true
+        viewModelScope.launch {
+            try {
+                val outcome = fetchSchedule(group)
+                if (outcome != RefreshOutcome.STALE && state.group == group) {
+                    state = state.copy(scheduleFailed = false)
+                    manualRefreshMessages.tryEmit(if (outcome == RefreshOutcome.UNCHANGED) R.string.schedule_no_changes else R.string.schedule_refresh_success)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (state.group == group) manualRefreshMessages.tryEmit(R.string.schedule_refresh_failed)
+            } finally {
+                pullRefreshing = false
+            }
+        }
+    }
+
+    private suspend fun fetchSchedule(group: StudentGroup): RefreshOutcome {
+        val outcome = repository.refresh(group)
+        if (outcome == RefreshOutcome.CHANGED) {
+            try { EverisNotifications(context).scheduleChanged(repository.read()) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { state = state.copy(backgroundFailed = true) }
+        }
+        return outcome
+    }
+
     fun refreshSchedule(explicitGroup: StudentGroup? = null, silent: Boolean = false) {
         if (state.storageFailed) return
         if (refreshing) { if (explicitGroup != null) pendingRefreshGroup = explicitGroup; return }
@@ -451,15 +486,7 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val group = explicitGroup ?: repository.read().selectedGroup()
-                if (group != null) {
-                    val outcome = repository.refresh(group)
-                    if (outcome == RefreshOutcome.CHANGED) {
-                        try { EverisNotifications(context).scheduleChanged(repository.read()) }
-                        catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { state = state.copy(backgroundFailed = true) }
-                    }
-                    Log.i("Everis", "Public schedule refresh completed: $outcome")
-                }
+                if (group != null) fetchSchedule(group)
                 state = state.copy(scheduleLoading = false)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (!silent) state = state.copy(scheduleLoading = false, scheduleFailed = true) }

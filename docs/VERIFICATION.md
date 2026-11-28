@@ -1,3 +1,11 @@
+# Everis 0.3.1-beta, build 18
+
+The ARM64 Release APK uses package `org.everis.app`, minSdk 31 and targetSdk 37. The APK and its native libraries passed the 16 KiB alignment checks. The v2 and v3 signatures match the [new release certificate](signing/everis-release-certificate.pem). The [previous public certificate](signing/everis-release-through-0.3-beta.pem) is retained for releases through 0.3-beta.
+
+Build 18 passed 29 targeted tests for update selection, localized release notes and the homework transition. An isolated Android 17 emulator completed a test update through the system installer.
+
+---
+
 # Everis 0.3-beta, build 16
 
 The official Release APK uses package `org.everis.app`, targets Android API 37 and supports Android 12 (API 31) or later on ARM64. Packaging verified the v2 and v3 signatures against the [Everis release identity](signing/release-identity.json) and checked 16 KiB alignment of the APK and native libraries.

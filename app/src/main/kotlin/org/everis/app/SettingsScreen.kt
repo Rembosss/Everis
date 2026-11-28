@@ -96,11 +96,11 @@ fun SettingsScreen(diary: DiaryViewModel) {
                 "root" -> {
                     item("study-menu") { SettingsSection(stringResource(R.string.study_settings)) {
                         SettingsLink(stringResource(R.string.study_schedule_settings), state.group?.name.orEmpty(), R.drawable.ic_disciplines) { page = "study" }
-                        SettingsLink(stringResource(R.string.notifications), stringResource(R.string.notification_settings_caption), R.drawable.ic_notification) { page = "notifications" }
+                        SettingsLink(stringResource(R.string.notifications), stringResource(R.string.notification_settings_caption), R.drawable.ic_bell) { page = "notifications" }
                     } }
                     item("data-app") { SettingsSection(stringResource(R.string.app_settings)) {
                         SettingsLink(stringResource(R.string.appearance), stringResource(R.string.appearance_caption), R.drawable.ic_eyedropper) { page = "appearance" }
-                        SettingsLink(stringResource(R.string.data_transfer), stringResource(R.string.data_transfer_caption), R.drawable.ic_diary) { page = "data" }
+                        SettingsLink(stringResource(R.string.data_transfer), stringResource(R.string.data_transfer_caption), R.drawable.ic_floppy_disk) { page = "data" }
                         SettingsLink(stringResource(R.string.about), stringResource(R.string.about_caption), R.drawable.ic_info) { page = "about" }
                     } }
                     item("privacy") { Text(stringResource(R.string.privacy_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

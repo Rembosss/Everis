@@ -31,6 +31,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun DisciplinesScreen(diary: DiaryViewModel) {
     val state = diary.state
+    LaunchedEffect(state.group?.university) { state.group?.let { diary.warmTeacherNames(it.university) } }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     var homeworkOnly by rememberSaveable { mutableStateOf(false) }
     var selection by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -107,6 +108,12 @@ fun DisciplinesScreen(diary: DiaryViewModel) {
 
 @Composable
 private fun DisciplineDetails(id: String, title: String, lessons: List<Lesson>, diary: DiaryViewModel) {
+    val university = diary.state.group?.university ?: "rsue"
+    val names by produceState(emptyMap<String, String>(), lessons, university, diary.teacherCatalogRevision) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            lessons.flatMap { it.teachers }.distinct().associateWith { diary.teacherRepository.fullName(it, university, title) }
+        }
+    }
     val dayClock = rememberLiveInstant(60_000)
     val today by remember { derivedStateOf { dayClock.value.atZone(RsueData.zone).toLocalDate() } }
     val locale = uiLocale(LocalConfiguration.current)
@@ -120,7 +127,7 @@ private fun DisciplineDetails(id: String, title: String, lessons: List<Lesson>, 
             if (subgroup.isNotBlank()) Text(stringResource(R.string.subgroup_teacher_heading, subgroup),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             subgroupLessons.groupBy { it.type }.forEach { (type, entries) ->
-                val teachers = entries.flatMap { it.teachers }.map { diary.state.teacherNames[it] ?: it }.distinct()
+                val teachers = entries.flatMap { it.teachers }.map { names[it] ?: it }.distinct()
                 if (teachers.isNotEmpty()) Text(stringResource(lessonTypeLabel(type)) + ": " + teachers.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -166,7 +173,7 @@ private fun DisciplineDetails(id: String, title: String, lessons: List<Lesson>, 
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(lesson.start.format(DateTimeFormatter.ofPattern("EEE, d MMM · HH:mm", locale)) + "–" + lesson.end.toLocalTime(), style = MaterialTheme.typography.labelLarge)
                         Text(stringResource(lessonTypeLabel(lesson.type)), style = MaterialTheme.typography.bodySmall)
-                        Text(lesson.teachers.map { diary.state.teacherNames[it] ?: it }.distinct().joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                        Text(lesson.teachers.map { names[it] ?: it }.distinct().joinToString(", "), style = MaterialTheme.typography.bodySmall)
                         Text(listOfNotNull(lesson.building, lesson.room, lesson.subgroup).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                     }
                 }

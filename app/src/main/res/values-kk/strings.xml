@@ -249,4 +249,12 @@
     <string name="university_rgups">РГУПС</string>
     <string name="rgups_cycle_notice">Күндізгі оқу. Осы және келесі аптаның күндері сайттағы кезектесетін апталар циклі бойынша есептелген. Кестенің өзектілігін университеттен нақтылаңыз.</string>
     <string name="rgups_vpn_notice">VPN қосулы кезде РГУПС кестесі жүктелмеуі мүмкін. Тексеру кезінде VPN желісін өшіріңіз немесе Everis қолданбасын не www.rgups.ru доменін VPN ерекшеліктеріне қосыңыз.</string>
+    <string name="schedule_refresh_success">Сабақ кестесі жаңартылды.</string>
+    <string name="schedule_refresh_failed">Сабақ кестесін жаңарту мүмкін болмады. Кейінірек қайталап көріңіз.</string>
+    <string name="schedule_no_changes">Кесте тексерілді. Өзгерістер жоқ.</string>
+    <string name="apk_downloading">APK жүктелуде…</string>
+    <string name="apk_permission">Android баптауларында Everis қолданбасына осы көзден қолданбалар орнатуға рұқсат беріп, Everis қолданбасына оралыңыз.</string>
+    <string name="apk_failed">APK файлын жүктеу, тексеру немесе ашу мүмкін болмады. Қайталап көріңіз.</string>
+    <string name="apk_ready">APK тексерілді және орнатуға дайын.</string>
+    <string name="apk_install">Орнату</string>
 </resources>

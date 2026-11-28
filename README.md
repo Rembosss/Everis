@@ -1,12 +1,22 @@
-# Everis
+<p align="center"><img src="docs/brand/launcher.png" width="88" height="88" alt="Everis"></p>
 
-[English](#english) · [Русский](#русский)
+<h1 align="center">Everis</h1>
+
+<p align="center"><a href="#english">English</a> · <a href="#русский">Русский</a></p>
+
+<p align="center">
+  <a href="docs/screenshots/en/today.png"><img src="docs/screenshots/en/today.png" width="18%" alt="Day timetable"></a>
+  <a href="docs/screenshots/en/week.png"><img src="docs/screenshots/en/week.png" width="18%" alt="Week"></a>
+  <a href="docs/screenshots/en/month.png"><img src="docs/screenshots/en/month.png" width="18%" alt="Month"></a>
+  <a href="docs/screenshots/en/subject.png"><img src="docs/screenshots/en/subject.png" width="18%" alt="Subject details"></a>
+  <a href="docs/screenshots/en/homework.png"><img src="docs/screenshots/en/homework.png" width="18%" alt="Homework editor"></a>
+</p>
 
 ## English
 
 A free Android university diary with offline timetables, homework and local reminders, built with Material 3 Expressive.
 
-**Everis 0.3-beta (build 16)** is available for Android 12 and later. [Release notes](docs/CHANGELOG_0.3_BETA.md)
+**Everis 0.3.1-beta (build 18)** is available for Android 12 and later. [Release notes](docs/CHANGELOG_0.3.1_BETA.md)
 
 ### Features
 
@@ -31,7 +41,7 @@ Timetables, homework and preferences are stored on your device. Everis has no ap
 
 Android 12 or newer. **ARM64 (`arm64-v8a`) only**, for both debug and release builds. ARMv7 and x86_64 are not supported.
 
-Download the signed [ARM64 Release APK](https://github.com/Rembosss/Everis/releases/download/0.3-beta/Everis-0.3-beta-arm64-v8a-release.apk) from [Releases](https://github.com/Rembosss/Everis/releases/tag/0.3-beta). Package: `org.everis.app`. Android requires user confirmation to install updates.
+Download the signed [ARM64 Release APK](https://github.com/Rembosss/Everis/releases/download/0.3.1-beta/Everis-0.3.1-beta-arm64-v8a-release.apk) from [Releases](https://github.com/Rembosss/Everis/releases/tag/0.3.1-beta). Package: `org.everis.app`. Android requires user confirmation to install updates.
 
 ### Build from source
 
@@ -64,9 +74,17 @@ This project was made possible by donors, plenty of caffeine, Codex, and good mu
 
 ## Русский
 
+<p align="center">
+  <a href="docs/screenshots/ru/today.png"><img src="docs/screenshots/ru/today.png" width="18%" alt="Расписание на день"></a>
+  <a href="docs/screenshots/ru/week.png"><img src="docs/screenshots/ru/week.png" width="18%" alt="Неделя"></a>
+  <a href="docs/screenshots/ru/month.png"><img src="docs/screenshots/ru/month.png" width="18%" alt="Месяц"></a>
+  <a href="docs/screenshots/ru/subject.png"><img src="docs/screenshots/ru/subject.png" width="18%" alt="Карточка дисциплины"></a>
+  <a href="docs/screenshots/ru/homework.png"><img src="docs/screenshots/ru/homework.png" width="18%" alt="Редактор задания"></a>
+</p>
+
 Свободный электронный дневник для Android: расписание вуза, домашние задания и локальные напоминания в интерфейсе Material 3 Expressive.
 
-**Everis 0.3-beta (сборка 16)** доступна для Android 12 и новее. [Что нового](docs/CHANGELOG_0.3_BETA.md#русский)
+**Everis 0.3.1-beta (сборка 18)** доступна для Android 12 и новее. [Что нового](docs/CHANGELOG_0.3.1_BETA.md#русский)
 
 ### Возможности
 
@@ -91,7 +109,7 @@ This project was made possible by donors, plenty of caffeine, Codex, and good mu
 
 Android 12 и новее. Единственная поддерживаемая архитектура — ARM64 (`arm64-v8a`), включая отладочные и релизные сборки. ARMv7 и x86_64 не поддерживаются.
 
-Подписанный [Release APK для ARM64](https://github.com/Rembosss/Everis/releases/download/0.3-beta/Everis-0.3-beta-arm64-v8a-release.apk) доступен в [Releases](https://github.com/Rembosss/Everis/releases/tag/0.3-beta). Пакет: `org.everis.app`. Установка обновлений подтверждается пользователем средствами Android.
+Подписанный [Release APK для ARM64](https://github.com/Rembosss/Everis/releases/download/0.3.1-beta/Everis-0.3.1-beta-arm64-v8a-release.apk) доступен в [Releases](https://github.com/Rembosss/Everis/releases/tag/0.3.1-beta). Пакет: `org.everis.app`. Установка обновлений подтверждается пользователем средствами Android.
 
 ### Сборка из исходников
 

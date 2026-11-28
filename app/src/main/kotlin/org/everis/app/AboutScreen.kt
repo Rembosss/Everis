@@ -3,7 +3,6 @@ package org.everis.app
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,15 +30,17 @@ import org.everis.app.data.PublicProfiles
 import org.everis.app.updates.AppUpdate
 import org.everis.app.updates.trustedDownload
 
-internal fun openProjectLink(context: Context, url: String) {
+private fun openProjectLink(context: Context, url: String, onError: () -> Unit) {
     try { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
-    catch (_: android.content.ActivityNotFoundException) { Toast.makeText(context, R.string.no_link_handler, Toast.LENGTH_SHORT).show() }
-    catch (_: SecurityException) { Toast.makeText(context, R.string.no_link_handler, Toast.LENGTH_SHORT).show() }
+    catch (_: android.content.ActivityNotFoundException) { onError() }
+    catch (_: SecurityException) { onError() }
 }
 
 @Composable
 fun AboutScreen(diary: DiaryViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    val showMessage = LocalAppMessage.current
+    fun open(url: String) = openProjectLink(context, url) { showMessage(R.string.no_link_handler) }
     val profiles = remember { PublicProfiles(context.applicationContext) }
     val rembos by produceState(PublicProfile("Rembos1k"), profiles) {
         withContext(Dispatchers.IO) { value = profiles.cached("Rembos1k"); value = profiles.refresh("Rembos1k") }
@@ -59,7 +60,7 @@ fun AboutScreen(diary: DiaryViewModel, onBack: () -> Unit) {
                     .get(java.net.URI("https://api.github.com/users/Rembosss"))
                 result is org.everis.sources.HttpResult.Failure && result.statusCode == 404
             }
-            if (missing) githubUnavailable = true else openProjectLink(context, "https://github.com/Rembosss")
+            if (missing) githubUnavailable = true else open("https://github.com/Rembosss")
         } finally { checkingGitHub = false }
     }
     Column(Modifier.fillMaxSize()) {
@@ -74,9 +75,9 @@ fun AboutScreen(diary: DiaryViewModel, onBack: () -> Unit) {
                 if (diary.checkingUpdate) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(12.dp)) }
                 Text(stringResource(R.string.check_app_updates))
             }
-            ContactRow(stringResource(R.string.project_channel), "@EverisProject", R.drawable.ic_telegram) { openProjectLink(context, "https://t.me/EverisProject") }
+            ContactRow(stringResource(R.string.project_channel), "@EverisProject", R.drawable.ic_telegram) { open("https://t.me/EverisProject") }
             ContactRow(stringResource(R.string.project_repository), BuildConfig.UPDATE_REPOSITORY, R.drawable.ic_github) {
-                openProjectLink(context, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}")
+                open("https://github.com/${BuildConfig.UPDATE_REPOSITORY}")
             }
         } }
         item("developers") { SettingsSection(stringResource(R.string.developers)) {
@@ -99,10 +100,10 @@ fun AboutScreen(diary: DiaryViewModel, onBack: () -> Unit) {
             }
         }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (codex) ContactRow(stringResource(R.string.codex_homepage), "openai.com/codex", R.drawable.ic_codex) { openProjectLink(context, "https://openai.com/codex/") }
+                if (codex) ContactRow(stringResource(R.string.codex_homepage), "openai.com/codex", R.drawable.ic_codex) { open("https://openai.com/codex/") }
                 else {
                     val handle = profile!!.handle
-                    ContactRow("Telegram", "@$handle", R.drawable.ic_telegram) { openProjectLink(context, "https://t.me/$handle") }
+                    ContactRow("Telegram", "@$handle", R.drawable.ic_telegram) { open("https://t.me/$handle") }
                     if (person == "rembos") ContactRow("GitHub", "Rembos1k", R.drawable.ic_github, busy = checkingGitHub) { checkingGitHub = true }
                 }
             }
@@ -111,8 +112,8 @@ fun AboutScreen(diary: DiaryViewModel, onBack: () -> Unit) {
     if (githubUnavailable) EverisAlertDialog(onDismissRequest = { githubUnavailable = false },
         title = { Text(stringResource(R.string.github_profile_unavailable)) },
         text = { Text(stringResource(R.string.github_profile_unavailable_body)) },
-        confirmButton = { EverisTextButton(onClick = { githubUnavailable = false; openProjectLink(context, "https://github.com/Rembosss") }) { Text("GitHub") } },
-        dismissButton = { EverisTextButton(onClick = { githubUnavailable = false; openProjectLink(context, "https://t.me/Rembos1k") }) { Text("Telegram") } })
+        confirmButton = { EverisTextButton(onClick = { githubUnavailable = false; open("https://github.com/Rembosss") }) { Text("GitHub") } },
+        dismissButton = { EverisTextButton(onClick = { githubUnavailable = false; open("https://t.me/Rembos1k") }) { Text("Telegram") } })
 }
 
 @Composable
@@ -149,21 +150,4 @@ private fun PersonAvatar(profile: PublicProfile?, codex: Boolean, modifier: Modi
             else Text(profile?.handle?.take(1).orEmpty(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
-}
-
-@Composable
-fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val language = uiLocale(androidx.compose.ui.platform.LocalConfiguration.current).language
-    val notes = remember(update.notes, language) { org.everis.app.updates.localizedReleaseNotes(update.notes, language) }
-    EverisAlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.update_available), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.app_version, update.version), style = MaterialTheme.typography.titleMedium)
-                SelectionContainer { Text(notes.ifBlank { stringResource(R.string.no_release_notes) }, style = MaterialTheme.typography.bodyMedium) }
-            }
-        }, confirmButton = { EverisTextButton(onClick = {
-            if (trustedDownload(update.downloadUrl, BuildConfig.UPDATE_REPOSITORY)) { openProjectLink(context, update.downloadUrl); onDismiss() }
-        }) { Text(stringResource(R.string.update_action)) } },
-        dismissButton = { EverisTextButton(onClick = onDismiss) { Text(stringResource(R.string.remind_later)) } })
 }

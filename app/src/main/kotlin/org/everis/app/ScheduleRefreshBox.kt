@@ -1,0 +1,65 @@
+package org.everis.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import android.os.SystemClock
+import kotlin.math.abs
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ScheduleRefreshBox(diary: DiaryViewModel, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    val pull = rememberPullToRefreshState()
+    val active = LocalScreenActive.current
+    val message = LocalAppMessage.current
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.LaunchedEffect(diary, active, owner) {
+        if (active) owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            diary.pullMessages.collect { message(it) }
+        }
+    }
+    // A pager fling or a nested scroll settling at the top is not a manual refresh.
+    val gesture = remember { longArrayOf(0L) }
+    val label = stringResource(R.string.refresh)
+    val input = modifier.clipToBounds().pointerInput(active) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            gesture[0] = 0L
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                val delta = pointer.position - down.position
+                gesture[0] = if (event.changes.size == 1 && delta.y > 64.dp.toPx() && delta.y > abs(delta.x))
+                    SystemClock.uptimeMillis() else 0L
+            } while (pointer.pressed)
+        }
+    }.semantics { customActions = listOf(CustomAccessibilityAction(label) {
+        if (active) diary.refreshFromGesture()
+        active
+    }) }
+    PullToRefreshBox(isRefreshing = diary.pullRefreshing, onRefresh = {
+        val pulledAt = gesture[0]
+        gesture[0] = 0
+        if (active && pulledAt != 0L && SystemClock.uptimeMillis() - pulledAt < 750) diary.refreshFromGesture()
+    }, state = pull, modifier = input) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            translationY = 80.dp.toPx() * pull.distanceFraction.coerceIn(0f, 2f)
+        }, content = content)
+    }
+}

@@ -249,4 +249,12 @@
     <string name="university_rgups">Rostov State Transport University (RGUPS)</string>
     <string name="rgups_cycle_notice">Full-time study. Dates for this week and next are calculated from the website’s alternating-week cycle. Confirm timetable validity with your university.</string>
     <string name="rgups_vpn_notice">RGUPS timetables may fail to load with a VPN. Turn it off while checking, or add Everis or www.rgups.ru to your VPN exclusions.</string>
+    <string name="schedule_refresh_success">Timetable updated.</string>
+    <string name="schedule_refresh_failed">Couldn’t update the timetable. Try again later.</string>
+    <string name="schedule_no_changes">Timetable checked. No changes.</string>
+    <string name="apk_downloading">Downloading APK…</string>
+    <string name="apk_permission">Allow Everis to install apps from this source in Android settings, then return to Everis.</string>
+    <string name="apk_failed">Could not download, verify or open the APK. Try again.</string>
+    <string name="apk_ready">The APK is verified and ready to install.</string>
+    <string name="apk_install">Install</string>
 </resources>

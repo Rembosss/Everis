@@ -63,6 +63,7 @@ fun EverisAlertDialog(
     confirmButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     dismissButton: (@Composable () -> Unit)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
@@ -76,7 +77,7 @@ fun EverisAlertDialog(
         renderEffect = if (!efficient && radius > .1f) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
     }, dismissButton = dismissButton,
         title = title, text = text, shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        containerColor = containerColor)
 }
 
 data class MenuChoice<T>(val value: T, val label: String)
@@ -111,13 +112,10 @@ internal fun groupButtonFieldColors() = everisFieldColors(
 @Composable
 internal fun HomeworkInput(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier,
     minLines: Int = 4, maxLines: Int = 8, isError: Boolean = false) {
-    val compact = visibleWindowHeight() < 440.dp
-    val minimum = if (compact) minLines.coerceAtMost(3) else minLines
-    val maximum = if (compact) maxLines.coerceAtMost(6).coerceAtLeast(minimum) else maxLines
     OutlinedTextField(value, onValueChange, modifier = modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.task_hint)) }, minLines = minimum, maxLines = maximum,
+        label = { Text(stringResource(R.string.task_hint)) }, minLines = minLines, maxLines = maxLines,
         isError = isError, shape = MaterialTheme.shapes.extraLarge,
-        colors = groupButtonFieldColors())
+        colors = everisFieldColors(container = Color.Transparent))
 }
 
 /** Use this selector for future setting/calendar/language menus as well. */
@@ -125,6 +123,7 @@ internal fun HomeworkInput(value: String, onValueChange: (String) -> Unit, modif
 fun <T> EverisSelect(
     selected: T, choices: List<MenuChoice<T>>, onSelected: (T) -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true, placeholder: String = "",
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
     val feedback = LocalEverisHaptics.current
     var expanded by remember { mutableStateOf(false) }
@@ -133,13 +132,13 @@ fun <T> EverisSelect(
     // A menu belongs to its anchor; opening it must not blur/re-measure the anchor's dialog.
     Box(modifier) {
         EverisOutlinedButton(onClick = { expanded = !expanded }, enabled = enabled,
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = containerColor),
             modifier = Modifier.fillMaxWidth().heightIn(min = everisFieldMinHeight()).onSizeChanged { anchorWidth = it.width }) {
             Text(choices.firstOrNull { it.value == selected }?.label ?: placeholder, Modifier.weight(1f),
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.padding(start = 12.dp).rotate(arrow))
         }
-        AnchoredMenu(expanded = expanded && enabled, widthPx = anchorWidth, onDismiss = { expanded = false }) {
+        AnchoredMenu(expanded = expanded && enabled, widthPx = anchorWidth, containerColor = containerColor, onDismiss = { expanded = false }) {
             choices.forEach { item ->
                 DropdownMenuItem(text = { Text(item.label) },
                     colors = MenuDefaults.itemColors(textColor = ButtonDefaults.outlinedButtonColors().contentColor),

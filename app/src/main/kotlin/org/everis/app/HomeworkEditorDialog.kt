@@ -13,8 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.everis.app.data.RsueData
 import org.everis.app.data.disciplineKey
-import org.everis.app.data.disciplineTitle
-import org.everis.app.data.disciplineTargets
 import org.everis.core.LessonType
 import java.time.Instant
 import java.time.LocalDate
@@ -25,14 +23,13 @@ import java.time.format.DateTimeFormatter
 fun HomeworkEditorDialog(diary: DiaryViewModel, request: HomeworkRequest) {
     val state = diary.state
     val locale = uiLocale(LocalConfiguration.current)
-    val courses = remember(state.schedule, state.homework) {
-        (state.schedule?.lessons.orEmpty().map { disciplineKey(it.disciplineName) to disciplineTitle(it.disciplineName) } + state.homework.map { disciplineKey(it.subject) to disciplineTitle(it.subject) })
-            .distinctBy { it.first }.sortedBy { it.second }
-    }
+    val courses = state.disciplineCourses
     var disciplineId by rememberSaveable(request) { mutableStateOf(disciplineKey(request.subject).ifEmpty { courses.firstOrNull()?.first.orEmpty() }) }
     val subject = courses.firstOrNull { it.first == disciplineId }?.second ?: request.subject
     var selectedType by rememberSaveable(request) { mutableStateOf("ALL") }
-    val allCandidates = remember(state.schedule, request, disciplineId) { disciplineTargets(state.schedule?.lessons.orEmpty(), subject, request.after) }
+    fun targets(id: String) = state.disciplineLessons[id].orEmpty().filter { !it.cancelled && it.start.toInstant() >= request.after }
+        .sortedWith(compareBy({ it.start }, { it.subgroup.orEmpty() }, { it.id }))
+    val allCandidates = remember(state.disciplineLessons, request, disciplineId) { targets(disciplineId) }
     val candidates = remember(allCandidates, selectedType) { allCandidates.filter { selectedType == "ALL" || it.type.name == selectedType } }
     val initialId = request.initialLessonId ?: if (request.editTaskId?.startsWith("manual:") == true) "" else candidates.firstOrNull()?.id.orEmpty()
     var targetId by rememberSaveable(request) { mutableStateOf(initialId) }
@@ -48,12 +45,13 @@ fun HomeworkEditorDialog(diary: DiaryViewModel, request: HomeworkRequest) {
     val merge = targetId.isNotBlank() && targetId != request.editTaskId && expectedText.isNotBlank()
     val finalText = if (merge) expectedText + "\n\n" + draft else draft
     val valid = (disciplineId.isNotBlank() && (targetId.isBlank() || target != null) && finalText.length <= 20_000 && draft.isNotBlank())
-    EverisAlertDialog(onDismissRequest = diary::closeHomework, title = { Text(stringResource(R.string.task_hint)) }, text = {
+    EverisAlertDialog(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+        onDismissRequest = diary::closeHomework, title = { Text(stringResource(R.string.task_hint)) }, text = {
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (request.disciplineId.isBlank()) {
                 EverisSelect(disciplineId, courses.map { MenuChoice(it.first, it.second) }, { id ->
                     disciplineId = id
-                    targetId = disciplineTargets(state.schedule?.lessons.orEmpty(), courses.firstOrNull { it.first == id }?.second.orEmpty(), request.after)
+                    targetId = targets(id)
                         .firstOrNull { selectedType == "ALL" || it.type.name == selectedType }?.id.orEmpty()
                 })
             } else Text(subject, style = MaterialTheme.typography.titleMedium)
@@ -93,7 +91,7 @@ fun HomeworkEditorDialog(diary: DiaryViewModel, request: HomeworkRequest) {
                 if (request.editTaskId != null) EverisTextButton(onClick = {
                     diary.deleteHomework(request.editTaskId, sourceTextAtOpen, diary::homeworkSaved)
                 }, enabled = !state.saving) { Text(stringResource(R.string.delete_task), color = MaterialTheme.colorScheme.error) }
-                EverisTextButton(onClick = diary::closeHomework, enabled = !state.saving) { Text(stringResource(R.string.cancel)) }
+                EverisTextButton(onClick = rememberImeDismiss(diary::closeHomework), enabled = !state.saving) { Text(stringResource(R.string.cancel)) }
             }
         })
     if (calendar) {

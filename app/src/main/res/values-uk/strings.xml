@@ -253,4 +253,12 @@
     <string name="university_rgups">РГУПС</string>
     <string name="rgups_cycle_notice">Денна форма. Дати поточного й наступного тижня розраховано за циклом «над / під рискою» на сайті. Перевірте актуальність розкладу в університеті.</string>
     <string name="rgups_vpn_notice">Із VPN розклад РГУПС може не завантажуватися. На час перевірки вимкніть VPN або додайте Everis чи домен www.rgups.ru до винятків VPN.</string>
+    <string name="schedule_refresh_success">Розклад оновлено.</string>
+    <string name="schedule_refresh_failed">Не вдалося оновити розклад. Спробуйте пізніше.</string>
+    <string name="schedule_no_changes">Розклад перевірено. Змін немає.</string>
+    <string name="apk_downloading">Завантаження APK…</string>
+    <string name="apk_permission">Дозвольте Everis встановлювати застосунки із цього джерела в налаштуваннях Android, а потім поверніться до Everis.</string>
+    <string name="apk_failed">Не вдалося завантажити, перевірити або відкрити APK. Спробуйте ще раз.</string>
+    <string name="apk_ready">APK перевірено й підготовлено до встановлення.</string>
+    <string name="apk_install">Встановити</string>
 </resources>

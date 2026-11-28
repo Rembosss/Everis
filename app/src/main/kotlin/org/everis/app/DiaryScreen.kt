@@ -38,9 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import org.everis.app.notifications.EverisNotifications
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+
+internal val LocalAppMessage = staticCompositionLocalOf<(Int) -> Unit> { {} }
 
 @Composable
 fun DiaryApp(diary: DiaryViewModel) {
@@ -48,9 +51,15 @@ fun DiaryApp(diary: DiaryViewModel) {
     val languageChanging = diary.state.languageRequest != null
     val processing = languageChanging || diary.backupBusy
     val context = LocalContext.current
+    val messages = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val showMessage: (Int) -> Unit = { id ->
+        messages.currentSnackbarData?.dismiss()
+        scope.launch { messages.showSnackbar(context.getString(id), duration = SnackbarDuration.Short) }
+    }
     LaunchedEffect(diary.manualUpdateResult) {
         diary.manualUpdateResult?.let { current ->
-            android.widget.Toast.makeText(context, if (current) R.string.app_up_to_date else R.string.update_check_failed, android.widget.Toast.LENGTH_SHORT).show()
+            showMessage(if (current) R.string.app_up_to_date else R.string.update_check_failed)
             diary.consumeManualUpdateResult()
         }
     }
@@ -80,7 +89,7 @@ fun DiaryApp(diary: DiaryViewModel) {
         if (animate) delay(160)
         diary.finishLanguageChange()
     }
-    CompositionLocalProvider(LocalModalHost provides modalHost) {
+    CompositionLocalProvider(LocalModalHost provides modalHost, LocalAppMessage provides showMessage) {
       BackupHost(diary) {
        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -89,6 +98,12 @@ fun DiaryApp(diary: DiaryViewModel) {
                 renderEffect = if (!efficient && radius > 0.1f) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
             }) {
                 DiaryAppContent(diary)
+            }
+            SnackbarHost(messages, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 82.dp)) { item ->
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface, shadowElevation = 3.dp) {
+                    Text(item.visuals.message, Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium)
+                }
             }
             AnimatedVisibility(processing, enter = fadeIn(tween(180)), exit = fadeOut(tween(240)), modifier = Modifier.fillMaxSize()) {
                 val interaction = remember { MutableInteractionSource() }
@@ -140,7 +155,7 @@ private fun DiaryAppContent(diary: DiaryViewModel) {
                 confirmButton = { EverisTextButton(onClick = diary::acknowledge) { Text(stringResource(R.string.ok)) } })
             else if (state.changingGroup) GroupChangeDialog(diary)
             if (state.completed && state.acknowledged && !state.changingGroup && state.homeworkRequest == null && diary.appUpdate != null)
-                AppUpdateDialog(diary.appUpdate!!, diary::dismissAppUpdate)
+                AppUpdateDialog(diary.appUpdate!!, diary.updateTransfer, diary::dismissAppUpdate)
             if (state.homeworkRequest != null) HomeworkEditorDialog(diary, state.homeworkRequest)
         }
     }

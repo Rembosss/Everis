@@ -1637,11 +1637,20 @@
   },
   {
     "name": "Радченко Юлия Викторовна",
-    "source": "https://rsue.ru/sveden/employees/pps/buhgalterskiy-uchet-analiz-i-audit_op0026.html"
+    "source": "https://rsue.ru/sveden/employees/pps/buhgalterskiy-uchet-analiz-i-audit_op0026.html",
+    "teaching": {
+      "Анализ финансовой отчетности": "https://rsue.ru/sveden/employees/pps/buhgalterskiy-uchet-analiz-i-audit_op0026.html",
+      "ЭММ в бухгалтерском учете и анализе": "https://rsue.ru/sveden/employees/pps/buhgalterskiy-uchet-analiz-i-audit_op0026.html",
+      "Экономический анализ": "https://rsue.ru/sveden/employees/pps/ekonomiko-pravovoe-obespechenie-ekonomicheskoy-bezopasnosti_op0067.html"
+    }
   },
   {
     "name": "Радченко Юрий Владимирович",
-    "source": "https://rsue.ru/sveden/employees/pps/organizaciya-i-tehnologiya-zaschity-informacii-po-otrasli-ili-v-sfere-professionalynoy-deyate_op0024.html"
+    "source": "https://rsue.ru/sveden/employees/pps/organizaciya-i-tehnologiya-zaschity-informacii-po-otrasli-ili-v-sfere-professionalynoy-deyate_op0024.html",
+    "teaching": {
+      "Сети и системы передачи информации": "https://rsue.ru/sveden/employees/pps/organizaciya-i-tehnologiya-zaschity-informacii-po-otrasli-ili-v-sfere-professionalynoy-deyate_op0024.html",
+      "Программно-аппаратные методы защиты информации": "https://rsue.ru/sveden/employees/pps/programmno-apparatnye-metody-rassledovaniya--kompyyuternyh-prestupleniy_op0202.html"
+    }
   },
   {
     "name": "Расулова Диана Дмитриевна",

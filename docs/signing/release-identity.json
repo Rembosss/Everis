@@ -1,5 +1,8 @@
 {
   "applicationId": "org.everis.app",
+  "alias": "everis-release",
   "algorithm": "RSA-4096",
-  "certificateSha256": "129d82464d947b00766e1cb6af0af6b201d7ba05c60e6830806a2bf345ec6978"
+  "certificateSha256": "9bc64b73d9619e8ecb139230281944ee0f8babb64ed87bd36f317fbf0c222b47",
+  "createdFor": "0.3.1-beta",
+  "privateConfiguration": "~/.local/share/everis/signing/release.properties"
 }

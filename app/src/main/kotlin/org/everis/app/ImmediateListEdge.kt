@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Release at the edge immediately, without waiting for the platform stretch fling. */
+/** Keep the bottom-edge rebound. The top edge belongs to pull-to-refresh. */
 @Composable
 fun Modifier.immediateListEdge(state: LazyListState): Modifier {
     val scope = rememberCoroutineScope()
@@ -34,7 +34,7 @@ fun Modifier.immediateListEdge(state: LazyListState): Modifier {
                 return Offset.Zero
             }
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (efficient || kotlin.math.abs(available.y) < .5f) return Offset.Zero
+                if (efficient || available.y >= -.5f) return Offset.Zero
                 if (source == NestedScrollSource.UserInput) {
                     release?.cancel()
                     release = scope.launch { offset.snapTo((offset.value + available.y * .18f).coerceIn(-limit, limit)) }
@@ -51,7 +51,7 @@ fun Modifier.immediateListEdge(state: LazyListState): Modifier {
             override suspend fun onPreFling(available: Velocity): Velocity {
                 release?.cancel()
                 release = scope.launch { offset.animateTo(0f, tween(220)) }
-                val atEdge = available.y > 0 && !state.canScrollBackward || available.y < 0 && !state.canScrollForward
+                val atEdge = available.y < 0 && !state.canScrollForward
                 return if (atEdge) available else Velocity.Zero
             }
         }

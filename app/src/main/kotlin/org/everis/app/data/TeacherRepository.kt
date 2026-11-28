@@ -9,21 +9,33 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Public university metadata only, separate from private homework and backup transactions. */
 class TeacherRepository(context: Context) {
-    private val directory = File(context.filesDir, "public-teachers").apply { mkdirs() }
+    private val directory = File(context.filesDir, "public-teachers")
     private val assetManager = context.assets
     private val diskLock = Any()
     private val catalogLocks = ConcurrentHashMap<String, Any>()
     private val catalogMemory = ConcurrentHashMap<String, List<TeacherRef>>()
     private val indexes = ConcurrentHashMap<String, Map<String, String>>()
-    private val officialNames by lazy {
+    private val roster by lazy {
         assetManager.open("rsue-teachers.json").bufferedReader().use { reader ->
             val rows = JSONArray(reader.readText())
-            (0 until rows.length()).map { rows.getJSONObject(it).getString("name") }
+            (0 until rows.length()).map(rows::getJSONObject)
         }
     }
-    private val rsueIndex by lazy { TeacherNames.index(officialNames) }
-    fun fullName(name: String, university: String): String = TeacherNames.resolve(name,
-        if (university == "rsue") rsueIndex else indexes.getOrPut(university) { TeacherNames.index(cachedCatalog(university).map { it.name }) })
+    private val rsueIndex by lazy { TeacherNames.index(roster.map { it.getString("name") }) }
+    private val courseIndexes by lazy {
+        roster.flatMap { row ->
+            row.optJSONObject("teaching")?.keys()?.asSequence().orEmpty()
+                .map { course -> disciplineKey(course) to row.getString("name") }.toList()
+        }.groupBy({ it.first }, { it.second }).mapValues { TeacherNames.index(it.value) }
+    }
+    fun fullName(name: String, university: String, subject: String? = null): String {
+        if (university == "rsue") {
+            val specific = subject?.let { courseIndexes[disciplineKey(it)] }
+            return TeacherNames.resolveForSubject(name, rsueIndex, specific)
+        }
+        val index = indexes.getOrPut(university) { TeacherNames.index(cachedCatalog(university).map { it.name }) }
+        return TeacherNames.resolve(name, index)
+    }
     fun cachedCatalog(university: String): List<TeacherRef> {
         require(university in UniversitySources.universities)
         catalogMemory[university]?.let { return it }
@@ -97,6 +109,7 @@ class TeacherRepository(context: Context) {
     private fun write(name: String, text: String) = synchronized(diskLock) {
         val bytes = text.toByteArray(Charsets.UTF_8)
         require(bytes.size <= 8 * 1024 * 1024)
+        if (!directory.isDirectory) check(directory.mkdirs() || directory.isDirectory)
         val file = AtomicFile(File(directory, name)); val stream = file.startWrite()
         try { stream.write(bytes); file.finishWrite(stream) }
         catch (error: Exception) { file.failWrite(stream); throw error }

@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TeacherNamesTest {
+    @Test fun identicalInitialsAreResolvedOnlyWithTheMatchingCourse() {
+        val yuri = "Радченко Юрий Владимирович"
+        val yulia = "Радченко Юлия Викторовна"
+        val short = "доц.Радченко Ю.В."
+        val roster = TeacherNames.index(listOf(yuri, yulia))
+        assertEquals(short, TeacherNames.resolveForSubject(short, roster, null))
+        assertEquals(yuri, TeacherNames.resolveForSubject(short, roster, TeacherNames.index(listOf(yuri))))
+        assertEquals(yulia, TeacherNames.resolveForSubject(short, roster, TeacherNames.index(listOf(yulia))))
+        assertEquals(yulia, TeacherNames.resolveForSubject(yulia, roster, TeacherNames.index(listOf(yuri))))
+    }
+
     @Test fun resolvesAcademicPrefixAndMissingSpacesWithoutDroppingPatronymic() {
         val name = "Петров Пётр Павлович"
         val index = TeacherNames.index(listOf(name))

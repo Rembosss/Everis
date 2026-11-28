@@ -119,7 +119,7 @@ private fun TeacherSearch(university: String, query: String, onQuery: (String) -
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         EverisPageHeading(stringResource(R.string.teacher_timetable), onBack)
         Text(stringResource(R.string.university_source, universityName(university)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(query, { onQuery(it.take(180)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = EverisInputShape, colors = everisFieldColors(),
+        OutlinedTextField(query, { onQuery(it.take(180)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = EverisInputShape, colors = everisFieldColors(container = androidx.compose.ui.graphics.Color.Transparent),
             label = { Text(stringResource(R.string.teacher_name_hint)) })
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (failed) Row(verticalAlignment = Alignment.CenterVertically) {
