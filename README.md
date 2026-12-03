@@ -65,7 +65,7 @@ No donors are listed yet, and a donation link is not available. If you would lik
 ### Developers
 
 - [Rembos1k](https://github.com/Rembosss)
-- [Codex](https://openai.com/codex/) — implementation and testing · [GitHub app](https://github.com/apps/chatgpt-codex-connector)
+- [Codex](https://openai.com/codex/)
 
 This project was made possible by donors, plenty of caffeine, Codex, and good music.
 
@@ -132,6 +132,6 @@ Android 12 и новее. Единственная поддерживаемая 
 ### Разработчики
 
 - [Rembos1k](https://github.com/Rembosss)
-- [Codex](https://openai.com/codex/) — разработка и проверка · [GitHub app](https://github.com/apps/chatgpt-codex-connector)
+- [Codex](https://openai.com/codex/)
 
 Проект стал возможен благодаря донатерам, обилию кофеина, Codex и хорошей музыке.
