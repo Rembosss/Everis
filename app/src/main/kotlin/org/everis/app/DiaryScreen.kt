@@ -50,12 +50,13 @@ fun DiaryApp(diary: DiaryViewModel) {
     val modalHost = remember { ModalHostState() }
     val languageChanging = diary.state.languageRequest != null
     val processing = languageChanging || diary.backupBusy
-    val context = LocalContext.current
     val messages = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Configuration-aware: after an in-app language change messages use the new language.
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val showMessage: (Int) -> Unit = { id ->
         messages.currentSnackbarData?.dismiss()
-        scope.launch { messages.showSnackbar(context.getString(id), duration = SnackbarDuration.Short) }
+        scope.launch { messages.showSnackbar(resources.getString(id), duration = SnackbarDuration.Short) }
     }
     LaunchedEffect(diary.manualUpdateResult) {
         diary.manualUpdateResult?.let { current ->
@@ -173,10 +174,10 @@ private fun MainScreens(diary: DiaryViewModel) {
     val holder = rememberSaveableStateHolder()
     val density = LocalDensity.current
     var dockHeightPx by remember { mutableIntStateOf(0) }
-    val clearance = if (newDock) {
-        if (dockHeightPx > 0) with(density) { dockHeightPx.toDp() }
-        else 74.dp + with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    } else 0.dp
+    // Both navigation styles are overlays; the measured height follows the style morph.
+    val clearance = if (dockHeightPx > 0) with(density) { dockHeightPx.toDp() }
+        else (if (newDock) 74.dp else 80.dp) + with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val decor = rememberFestiveDecor(diary.state.festiveDecor)
     val selectTab: (Int) -> Unit = { index ->
         if (selection.index != index) { feedback?.select(); selection = selection.select(index) }
     }
@@ -185,12 +186,11 @@ private fun MainScreens(diary: DiaryViewModel) {
     }
     val requestedDay = diary.state.requestedDay
     LaunchedEffect(requestedDay) { if (requestedDay != null) selection = selection.select(0) }
-    CompositionLocalProvider(LocalNavigationClearance provides clearance) {
+    CompositionLocalProvider(LocalNavigationClearance provides clearance, LocalFestiveDecor provides decor) {
         Box(Modifier.fillMaxSize().imePadding()) {
             // Navigation is an overlay, not a bottomBar: lists continue behind the capsule.
             Scaffold(modifier = Modifier.fillMaxSize(),
-                contentWindowInsets = if (newDock) WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) else WindowInsets.safeDrawing,
-                bottomBar = { if (!newDock) ClassicNavigation(tab, selectTab, resetSection) }) { insets ->
+                contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) { insets ->
                 Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 960.dp).fillMaxSize()) {
                         if (diary.state.saveFailed) Surface(color = MaterialTheme.colorScheme.errorContainer) {
@@ -206,6 +206,7 @@ private fun MainScreens(diary: DiaryViewModel) {
                             holder.SaveableStateProvider(current.index) {
                                 CompositionLocalProvider(LocalScreenActive provides (current.index == tab), LocalSectionReset provides sectionResets[current.index]) {
                                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                        Snowfall(Modifier.matchParentSize())
                                         when (current.index) {
                                             0 -> DailySchedule(diary)
                                             1 -> DisciplinesScreen(diary)
@@ -219,7 +220,18 @@ private fun MainScreens(diary: DiaryViewModel) {
                     }
                 }
             }
-            if (newDock) FloatingNavigation(tab, selectTab, resetSection, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockHeightPx = it.height })
+            // Under the floating dock lists no longer show through the system bar: a soft fade from
+            // the page background covers the gesture/3-button area and the gap below the capsule.
+            val fade by animateFloatAsState(if (newDock) 1f else 0f, label = "dock fade")
+            if (fade > 0f) {
+                val background = MaterialTheme.colorScheme.background
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .height(with(density) { WindowInsets.navigationBars.getBottom(this).toDp() } + 22.dp)
+                    .graphicsLayer { alpha = fade }
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to background.copy(alpha = 0f), .55f to background.copy(alpha = .82f), 1f to background.copy(alpha = .94f))))
+            }
+            AppNavigation(newDock, tab, selectTab, resetSection, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockHeightPx = it.height })
         }
     }
 }

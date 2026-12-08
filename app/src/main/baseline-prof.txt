@@ -1,0 +1,4 @@
+# Everis app and core modules: ahead-of-time compile once ProfileInstaller has applied the profile.
+# Compose, Material and AndroidX libraries ship their own rules in their AARs and are merged by AGP.
+HSPLorg/everis/**->**(**)**
+Lorg/everis/**

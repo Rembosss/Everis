@@ -55,7 +55,7 @@ class EverisNotifications(private val application: Context) {
         val group = json.selectedGroup() ?: return
         val context = localized(json)
         send("change:${group.id}:${json.optLong("changeCounter")}", CHANGES,
-            context.getString(R.string.schedule_changed), context.getString(R.string.schedule_changed_body), json, LocalDate.now(RsueData.zone))
+            context.getString(R.string.schedule_changed), context.getString(R.string.schedule_changed_body), json, LocalDate.now())
     }
 
     suspend fun evening(json: JSONObject, outcome: RefreshOutcome?, failed: Boolean, reportDay: LocalDate) {
@@ -102,9 +102,11 @@ class EverisNotifications(private val application: Context) {
                 ZonedDateTime.parse(item.getString("due")), text, lessonId = id) }.getOrNull()
         }
         val now = Instant.now()
-        val today = now.atZone(RsueData.zone).toLocalDate()
+        // One calendar day for scheduling, the delivery journal and the reminder window: the
+        // phone's own date. Due dates themselves stay in the university's time zone.
+        val today = reportDay
         val locale = uiLocale(context.resources.configuration)
-        val reminders = homeworkReminders(now, RsueData.zone, tasks, preferences.reminderPolicy())
+        val reminders = homeworkReminders(now, today, RsueData.zone, tasks, preferences.reminderPolicy())
         val liveKeys = reminders.map { "${it.deliveryKey(today)}:${group.id}" }.toSet()
         // Completed/removed tasks stop contributing even if a summary was posted earlier today.
         val journal = json.optJSONObject("deliveries") ?: JSONObject()

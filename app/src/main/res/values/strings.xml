@@ -247,6 +247,8 @@
     <string name="no_published_lessons">На этот день нет опубликованных занятий</string>
     <string name="new_dock">Новый вид дока</string>
     <string name="new_dock_info">Компактная плавающая панель поверх содержимого.</string>
+    <string name="winter_decor">Новогоднее оформление</string>
+    <string name="winter_decor_info">Лёгкий снег на фоне, снежная шапка и гирлянда на главной. Доступно с 1 декабря по 14 января.</string>
     <string name="section_root_action">В начало раздела</string>
     <string name="university_sfedu">ЮФУ (ИКТИБ)</string>
     <string name="university_iubip">Южный университет (ИУБиП)</string>

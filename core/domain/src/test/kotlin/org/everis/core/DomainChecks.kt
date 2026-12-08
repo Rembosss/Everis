@@ -93,6 +93,14 @@ fun main() {
         check(result.single().subjects == listOf("Математика"))
         check(result.single().homeworkIds == listOf("1", "2"))
     }
+    test("reminders count days from the phone's own date") {
+        // 00:30 in Novosibirsk on the eve is still the previous day in Moscow.
+        val task = Homework("1", "math", "Математика", at("09:00"), "Задача")
+        val now = at("20:30", day.minusDays(1)).toInstant()
+        check(homeworkReminders(now, day, zone, listOf(task), ReminderPolicy(5, onDueDay = true)).single().dueDate == day)
+        check(homeworkReminders(now, day.minusDays(1), zone, listOf(task), ReminderPolicy(5, onDueDay = true)).single().dueDate == day)
+        check(homeworkReminders(now, day.minusDays(2), zone, listOf(task), ReminderPolicy(onDueDay = true)).isEmpty())
+    }
     test("expired homework is not reminded on due day") {
         val task = Homework("1", "math", "Математика", at("09:00"), "Задача")
         check(homeworkReminders(at("10:00").toInstant(), zone, listOf(task), ReminderPolicy(onDueDay = true)).isEmpty())

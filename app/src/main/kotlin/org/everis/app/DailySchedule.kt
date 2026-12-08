@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
@@ -116,9 +120,13 @@ fun DailySchedule(diary: DiaryViewModel) {
         AnimatedVisibility(true,
             enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
             exit = fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())) {
-            Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+              Box {
+                // Drawn under the text and controls; the card's shape clips the wire at both edges.
+                Garland(compact, Modifier.matchParentSize())
+                SnowCap(Modifier.matchParentSize())
+                Column(Modifier.padding(12.dp)) {
                     AnimatedContent(selectedHeading, modifier = Modifier.fillMaxWidth().clipToBounds(), label = "date and daily totals", transitionSpec = {
                         headingTransition(if (targetState.day >= initialState.day) 1 else -1, state.performanceMode).using(
                             SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.tween(
@@ -143,9 +151,14 @@ fun DailySchedule(diary: DiaryViewModel) {
                                         fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
                                 }
                             }
-                            if (!compact) Text(day.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) },
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            if (!compact) Text(heading.group, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            // Weekday and group share one line to give the lesson list more room.
+                            if (!compact) Row(Modifier.fillMaxWidth()) {
+                                Text(day.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) },
+                                    Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(heading.group, Modifier.weight(1f, fill = false).padding(start = 10.dp).alignByBaseline(),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                             if (!compact) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(stringResource(R.string.study_total, compactDuration(summary.teaching)), style = MaterialTheme.typography.bodySmall)
                                 Text(stringResource(R.string.break_total, compactDuration(summary.breaks)), style = MaterialTheme.typography.bodySmall)
@@ -159,8 +172,8 @@ fun DailySchedule(diary: DiaryViewModel) {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
                         LiveStatus(allLessons, publishedDays)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.height(4.dp))
+                    if (!compact) Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val previous = stringResource(R.string.previous_week)
                         val next = stringResource(R.string.next_week)
                         EverisIconButton(onClick = { switchWeek(-1) }) {
@@ -178,21 +191,54 @@ fun DailySchedule(diary: DiaryViewModel) {
                         }
                     }
                     WeekStrip(selectedDay, allLessons, publishedDays, ::navigateDate)
-                    Spacer(Modifier.height(8.dp))
                 }
+              }
             }
         }
         ScheduleRefreshBox(diary, if (tinyWindow) Modifier.height(windowHeight * .85f).fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = editingId == null && !navigation.bridging,
+        // Days change only on a clearly horizontal swipe. Each gesture is judged once, after the
+        // normal touch slop: unless it is within ~30° of horizontal, paging is switched off until
+        // the finger lifts, so a diagonal or arcing vertical scroll can never drift to another day.
+        // The pager itself also needs a larger slop, leaving time for that decision.
+        val baseViewConfiguration = androidx.compose.ui.platform.LocalViewConfiguration.current
+        val pagerViewConfiguration = remember(baseViewConfiguration) { ScaledTouchSlop(baseViewConfiguration, 2.6f) }
+        var verticalGesture by remember { mutableStateOf(false) }
+        val gestureGate = Modifier.pointerInput(baseViewConfiguration) {
+            val slop = baseViewConfiguration.touchSlop
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                verticalGesture = false
+                var total = androidx.compose.ui.geometry.Offset.Zero
+                var decided = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!decided) {
+                        total += change.position - change.previousPosition
+                        if (total.getDistance() > slop) {
+                            decided = true
+                            if (kotlin.math.abs(total.x) < kotlin.math.abs(total.y) * 1.73f) verticalGesture = true
+                        }
+                    }
+                    if (event.changes.none { it.pressed }) break
+                }
+                verticalGesture = false
+            }
+        }
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalViewConfiguration provides pagerViewConfiguration) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize().then(gestureGate),
+            userScrollEnabled = editingId == null && !navigation.bridging && !verticalGesture,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = motion.defaultSpatialSpec())) { page ->
             val day = base.plusDays((navigation.contentPage(page) - CENTER_DAY).toLong())
             val lessons = remember(day, allLessons) { lessonsForDay(day, zone, allLessons) }
             val confirmed = remember(day, allLessons, publishedDays) { dayCoverage(day, publishedDays, allLessons, zone).complete }
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalViewConfiguration provides baseViewConfiguration) {
             key(day) { DayPage(day, lessons, confirmed, diary, onEdit = { lesson ->
                 lastEditedLesson = lesson; editingId = lesson.id; editingSubject = lesson.disciplineName
                 editingDisciplineId = lesson.disciplineId; originalText = state.tasks[lesson.id].orEmpty(); draft = originalText
             }) }
+            }
+        }
         }
         }
     }
@@ -375,4 +421,10 @@ private fun statusText(status: DayStatus): String = when (status) {
     is DayStatus.BeforeFirst -> stringResource(R.string.before_first, clock(status.remaining))
     is DayStatus.During -> stringResource(R.string.during, clock(status.untilNextEnd))
     is DayStatus.Break -> stringResource(R.string.in_break, clock(status.remaining))
+}
+
+/** Raises only the touch slop of the component it is provided to. */
+private class ScaledTouchSlop(private val base: androidx.compose.ui.platform.ViewConfiguration, private val factor: Float) :
+    androidx.compose.ui.platform.ViewConfiguration by base {
+    override val touchSlop: Float get() = base.touchSlop * factor
 }

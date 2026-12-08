@@ -19,6 +19,8 @@ fun releaseSigningValue(name: String): String = requireNotNull(releaseSigning.ge
     "Missing $name in local Release signing configuration"
 }
 
+val qaBuild = providers.gradleProperty("diaryUiTest").orNull == "true"
+
 android {
     namespace = "org.everis.app"
     compileSdk = 37
@@ -29,8 +31,8 @@ android {
             providers.gradleProperty("diaryQaApplicationId").getOrElse("org.everis.qa.pre01") else "org.everis.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.3.1-beta"
+        versionCode = 19
+        versionName = "0.3.2-beta"
         buildConfigField("String", "UPDATE_REPOSITORY", "\"Rembosss/Everis\"")
     }
 
@@ -52,7 +54,8 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            ndk { abiFilters += "arm64-v8a" }
+            // Deliverables are ARM64 only. An isolated QA package may target the x86_64 emulator.
+            ndk { abiFilters += providers.gradleProperty("diaryQaAbi").orNull?.takeIf { qaBuild } ?: "arm64-v8a" }
         }
         release {
             signingConfig = signingConfigs.findByName("everisRelease")
@@ -106,7 +109,9 @@ listOf(Triple("Debug", "debug", "arm64-v8a"), Triple("Release", "release", "arm6
     val fileName = if (release && !signedRelease) "app-release-unsigned.apk" else "app-$folder.apk"
     val inputApk = layout.buildDirectory.file("outputs/apk/$folder/$fileName")
     val exportDirectory = rootProject.file("Releases/$exportedVersion/${if (release) "Release" else "Debug"}")
-    val outputName = "${if (qaExport) "QA-" else ""}Everis-$exportedVersion-$abi-${if (release) "release" else "debug"}${if (release && !signedRelease) "-unsigned" else ""}.apk"
+    // A QA package may be built for the emulator ABI; its name must say so.
+    val builtAbi = if (qaExport && !release) providers.gradleProperty("diaryQaAbi").getOrElse(abi) else abi
+    val outputName = "${if (qaExport) "QA-" else ""}Everis-$exportedVersion-$builtAbi-${if (release) "release" else "debug"}${if (release && !signedRelease) "-unsigned" else ""}.apk"
     tasks.matching { it.name == "assemble$taskSuffix" }.configureEach {
         doLast {
             val input = inputApk.get().asFile

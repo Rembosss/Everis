@@ -11,7 +11,7 @@ import java.time.Instant
 
 /** Whitelist only portable user data. Never export keystore keys or delivery/device journals. */
 object BackupPayload {
-    private val keys = setOf("groups", "group", "subgroup", "onlyMySubgroup", "performanceMode", "hapticsEnabled", "newDock", "schedule", "tasks", "taskMetadata", "completedTasks",
+    private val keys = setOf("groups", "group", "subgroup", "onlyMySubgroup", "performanceMode", "hapticsEnabled", "newDock", "festiveDecor", "schedule", "tasks", "taskMetadata", "completedTasks",
         "palette", "themeMode", "blackTheme", "language", "completed", "notifications", "history", "lastVerified")
 
     fun encode(snapshot: JSONObject): ByteArray {
@@ -36,7 +36,7 @@ object BackupPayload {
         listOf("group", "tasks", "taskMetadata", "notifications").forEach { key -> if (value.has(key)) require(value.get(key) is JSONObject) }
         listOf("groups", "completedTasks", "history").forEach { key -> if (value.has(key)) require(value.get(key) is org.json.JSONArray) }
         listOf("subgroup", "schedule", "palette", "themeMode", "language", "lastVerified").forEach { key -> if (value.has(key)) require(value.get(key) is String) }
-        listOf("onlyMySubgroup", "performanceMode", "hapticsEnabled", "newDock", "blackTheme", "completed").forEach { key ->
+        listOf("onlyMySubgroup", "performanceMode", "hapticsEnabled", "newDock", "festiveDecor", "blackTheme", "completed").forEach { key ->
             if (value.has(key)) require(value.get(key) is Boolean)
         }
         val group = value.selectedGroup()

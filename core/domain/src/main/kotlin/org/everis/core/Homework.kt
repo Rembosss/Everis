@@ -50,9 +50,20 @@ fun homeworkReminders(
     zone: ZoneId,
     homework: List<Homework>,
     policy: ReminderPolicy,
+): List<HomeworkReminder> = homeworkReminders(now, now.atZone(zone).toLocalDate(), zone, homework, policy)
+
+/**
+ * [today] is the user's own calendar day (the phone's date when the reminder fires), while due
+ * dates stay in the university's [zone]. Outside that zone the two can differ around midnight.
+ */
+fun homeworkReminders(
+    now: Instant,
+    today: LocalDate,
+    zone: ZoneId,
+    homework: List<Homework>,
+    policy: ReminderPolicy,
 ): List<HomeworkReminder> {
     require(homework.map { it.id }.distinct().size == homework.size)
-    val today = now.atZone(zone).toLocalDate()
     return homework.asSequence()
         .filter { !it.completed && it.due.toInstant() > now }
         .filter { policy.matches(today, it.due.withZoneSameInstant(zone).toLocalDate()) }

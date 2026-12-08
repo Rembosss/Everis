@@ -247,6 +247,8 @@
     <string name="no_published_lessons">На цей день немає опублікованих занять</string>
     <string name="new_dock">Новий вигляд панелі</string>
     <string name="new_dock_info">Компактна плаваюча панель поверх вмісту.</string>
+    <string name="winter_decor">Новорічне оформлення</string>
+    <string name="winter_decor_info">Легкий сніг на тлі, снігова шапка та гірлянда на головній. Доступно з 1 грудня до 14 січня.</string>
     <string name="section_root_action">На початок розділу</string>
     <string name="university_sfedu">ПФУ (ІКТІБ)</string>
     <string name="university_iubip">Південний університет (ІУБіП)</string>

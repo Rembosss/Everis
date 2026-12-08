@@ -26,11 +26,13 @@ class DiaryRepository private constructor(context: Context) {
 
     suspend fun read(): JSONObject = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val raw = mutable.value ?: store.load().let { value ->
-                if (value.detachLegacyReviewTasks()) store.save(value)
-                value.toString().also { mutable.value = it }
-            }
-            JSONObject(raw)
+            mutable.value?.let { return@withContext JSONObject(it) }
+            // First load: the decrypted object is private to this call, so it is returned
+            // directly instead of being serialised and parsed a second time.
+            val value = store.load()
+            if (value.detachLegacyReviewTasks()) store.save(value)
+            mutable.value = value.toString()
+            value
         }
     }
 

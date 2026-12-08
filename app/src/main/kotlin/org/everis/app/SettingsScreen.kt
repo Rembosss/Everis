@@ -132,6 +132,10 @@ fun SettingsScreen(diary: DiaryViewModel) {
                 ThemePreviews(diary)
                 SettingSwitch(stringResource(R.string.new_dock), state.newDock) { diary.setNewDock(it) }
                 Text(stringResource(R.string.new_dock_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (rememberFestiveSeason()) {
+                    SettingSwitch(stringResource(R.string.winter_decor), state.festiveDecor) { diary.setFestiveDecor(it) }
+                    Text(stringResource(R.string.winter_decor_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 val dark = when (state.themeMode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
                 SettingSwitch(stringResource(R.string.black_theme), state.blackTheme && dark, dark) { diary.setBlackTheme(it) }
                 Text(stringResource(R.string.palette), style = MaterialTheme.typography.titleSmall)

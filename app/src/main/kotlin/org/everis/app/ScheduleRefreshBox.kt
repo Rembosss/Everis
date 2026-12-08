@@ -3,6 +3,13 @@ package org.everis.app
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -53,13 +60,25 @@ internal fun ScheduleRefreshBox(diary: DiaryViewModel, modifier: Modifier, conte
         if (active) diary.refreshFromGesture()
         active
     }) }
-    PullToRefreshBox(isRefreshing = diary.pullRefreshing, onRefresh = {
+    // The pull indicator belongs to the finger only. After release the content springs back at
+    // once, so lists can scroll and days can be swiped without a fixed spinner over the cards;
+    // an ongoing refresh is a thin line along the top edge of the list area instead.
+    PullToRefreshBox(isRefreshing = false, onRefresh = {
         val pulledAt = gesture[0]
         gesture[0] = 0
         if (active && pulledAt != 0L && SystemClock.uptimeMillis() - pulledAt < 750) diary.refreshFromGesture()
-    }, state = pull, modifier = input) {
+    }, state = pull, modifier = input, indicator = {
+        PullToRefreshDefaults.Indicator(state = pull, isRefreshing = false, modifier = Modifier.align(Alignment.TopCenter))
+    }) {
         Box(Modifier.fillMaxSize().graphicsLayer {
             translationY = 80.dp.toPx() * pull.distanceFraction.coerceIn(0f, 2f)
         }, content = content)
+        val motion = MaterialTheme.motionScheme
+        AnimatedVisibility(diary.pullRefreshing, Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+            enter = fadeIn(motion.defaultEffectsSpec()) + expandHorizontally(motion.defaultSpatialSpec(), Alignment.CenterHorizontally),
+            exit = fadeOut(motion.defaultEffectsSpec())) {
+            LinearProgressIndicator(Modifier.padding(horizontal = 28.dp, vertical = 4.dp).fillMaxWidth().height(4.dp).clip(CircleShape),
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        }
     }
 }

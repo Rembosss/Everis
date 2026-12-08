@@ -243,6 +243,8 @@
     <string name="no_published_lessons">Бұл күнге жарияланған сабақтар жоқ</string>
     <string name="new_dock">Панельдің жаңа көрінісі</string>
     <string name="new_dock_info">Мазмұнның үстіндегі ықшам қалқымалы панель.</string>
+    <string name="winter_decor">Жаңажылдық безендіру</string>
+    <string name="winter_decor_info">Фондағы жеңіл қар, басты беттегі қар қалпағы мен гирлянда. 1 желтоқсаннан 14 қаңтарға дейін қолжетімді.</string>
     <string name="section_root_action">Бөлімнің басына өту</string>
     <string name="university_sfedu">ОФУ (ИКТИБ)</string>
     <string name="university_iubip">Оңтүстік университеті (ИУБиП)</string>

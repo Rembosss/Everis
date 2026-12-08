@@ -5,6 +5,7 @@
 """
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 import time
 
@@ -35,8 +36,14 @@ def command(*arguments, timeout=30):
     return subprocess.run([adb, '-s', serial, *arguments], capture_output=True, text=True, timeout=timeout)
 
 # Start the console first. It waits for ADB/package manager while the emulator boots.
-subprocess.Popen(['konsole', '--separate', '--hold', '-p', 'tabtitle=Everis — Logcat', '-e', 'python3', str(project / 'tools/app_logcat.py'), '--serial', serial, '--package', package],
-                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+logcat = ['python3', str(project / 'tools/app_logcat.py'), '--serial', serial, '--package', package]
+if shutil.which('konsole'):
+    terminal = ['konsole', '--separate', '--hold', '-p', 'tabtitle=Everis — Logcat', '-e', *logcat]
+elif shutil.which('ptyxis'):  # GNOME default terminal after the system reinstall
+    terminal = ['ptyxis', '--new-window', '--', *logcat]
+else:
+    raise SystemExit('No supported terminal (konsole or ptyxis) for the required Logcat window')
+subprocess.Popen(terminal, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 status = command('get-state')
 process = None
 if status.returncode != 0:

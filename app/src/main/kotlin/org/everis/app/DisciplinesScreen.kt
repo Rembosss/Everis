@@ -20,6 +20,7 @@ import org.everis.app.data.disciplineKey
 import org.everis.app.data.disciplineTitle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -137,7 +138,7 @@ private fun DisciplineDetails(id: String, title: String, lessons: List<Lesson>, 
         EverisTonalButton(onClick = { diary.addHomeworkForDiscipline(id, title) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_task)) }
         Text(stringResource(R.string.homework_title), style = MaterialTheme.typography.titleSmall)
         if (tasks.isEmpty()) Text(stringResource(R.string.no_homework), style = MaterialTheme.typography.bodySmall)
-        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(CardDefaults.shape), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tasks.groupBy { it.due.toLocalDate() }.forEach { (day, entries) ->
                 item("date-$day") { DateLabel(day) }
                 items(entries, key = { it.id }) { task -> HomeworkRow(task, diary, showSubject = false) }
@@ -167,7 +168,9 @@ private fun DisciplineDetails(id: String, title: String, lessons: List<Lesson>, 
                 drawRoundRect(indicator, androidx.compose.ui.geometry.Offset(size.width - 4.dp.toPx(), (track * fraction).coerceIn(0f, track - thumb)), androidx.compose.ui.geometry.Size(4.dp.toPx(), thumb), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
             }
         }) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(end = 10.dp), state = lessonScroll, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Like the home list: rows scroll into the same rounded corners they have themselves.
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(end = 10.dp).clip(MaterialTheme.shapes.medium),
+            state = lessonScroll, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(lessons, key = { it.id }) { lesson ->
                 Surface(onClick = { diary.requestDay(lesson.start.toLocalDate()) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

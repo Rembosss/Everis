@@ -25,5 +25,5 @@ internal class PreferenceEdits {
 /** Roll back only preferences; keep navigation, drafts and current async work intact. */
 internal fun DiaryState.withPreferencesFrom(saved: DiaryState) = copy(
     palette = saved.palette, themeMode = saved.themeMode, blackTheme = saved.blackTheme,
-    hapticsEnabled = saved.hapticsEnabled, newDock = saved.newDock, performanceMode = saved.performanceMode,
+    hapticsEnabled = saved.hapticsEnabled, newDock = saved.newDock, festiveDecor = saved.festiveDecor, performanceMode = saved.performanceMode,
     onlyMySubgroup = saved.onlyMySubgroup, subgroup = saved.subgroup, notifications = saved.notifications)

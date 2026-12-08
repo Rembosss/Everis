@@ -7,12 +7,15 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -49,6 +52,7 @@ data class DiaryState(
     val performanceMode: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val newDock: Boolean = true,
+    val festiveDecor: Boolean = true,
     val onlyMySubgroup: Boolean = false,
     val subgroup: String = "",
     val subgroups: List<String> = emptyList(),
@@ -75,6 +79,9 @@ data class HomeworkRequest(val disciplineId: String, val subject: String, val af
     val initialLessonId: String? = null, val editTaskId: String? = null)
 data class ImportedSetup(val group: StudentGroup, val subgroup: String)
 
+/** Network refresh, update checks and WorkManager writes start this long after the first content. */
+private const val STARTUP_SETTLE_MILLIS = 700L
+
 class DiaryViewModel(application: Application, private val saved: androidx.lifecycle.SavedStateHandle) : AndroidViewModel(application) {
     private val updateChecker = org.everis.app.updates.UpdateChecker(application)
     val updateTransfer = org.everis.app.updates.UpdateTransfer(application, viewModelScope, saved)
@@ -99,6 +106,7 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
         if (manual) { checkingUpdate = true; manualUpdateResult = null } else automaticUpdateRunning = true
         viewModelScope.launch {
             try {
+                if (!manual && !state.loaded) awaitFirstContent()
                 var result = updateChecker.check(manual)
                 if (result == org.everis.app.updates.UpdateResult.Skipped && manualUpdateRequested) result = updateChecker.check(true)
                 when (result) {
@@ -214,7 +222,7 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
                             schedule = cachedVisible, tasks = json.tasks(), completedTasks = json.completedTasks(),
                             palette = json.optString("palette", "dynamic"), themeMode = json.optString("themeMode", "system"),
                             blackTheme = json.optBoolean("blackTheme"), performanceMode = json.optBoolean("performanceMode"), hapticsEnabled = json.optBoolean("hapticsEnabled", true),
-                            newDock = json.optBoolean("newDock", true),
+                            newDock = json.optBoolean("newDock", true), festiveDecor = json.optBoolean("festiveDecor", true),
                             onlyMySubgroup = json.optBoolean("onlyMySubgroup"), subgroup = json.optString("subgroup"),
                             subgroups = cachedSchedule?.lessons.orEmpty().mapNotNull { it.subgroup }.distinct().sorted(),
                             homework = homework, history = json.scheduleHistory(),
@@ -244,14 +252,27 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
                 val saved = repository.read()
                 Log.i("Everis", "Protected snapshot loaded")
                 // Silent preload begins on the welcome screen, independently from its animations.
-                if (!saved.optBoolean("completed")) loadGroups() else refreshSchedule(silent = saved.optString("schedule").isNotBlank())
-                configureNotifications(saved)
+                if (!saved.optBoolean("completed")) loadGroups()
+                // TLS, parsing and WorkManager writes must not compete with the first frame.
+                awaitFirstContent()
+                if (saved.optBoolean("completed")) refreshSchedule(saved.selectedGroup(), silent = saved.optString("schedule").isNotBlank())
+                val scheduled = withContext(Dispatchers.Default) {
+                    runCatching { NotificationScheduler.configure(context, saved) }.isSuccess
+                }
+                state = state.copy(backgroundFailed = !scheduled)
+                if (!scheduled) Log.w("Everis", "Background scheduling unavailable")
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
                 state = state.copy(loaded = true, storageFailed = true)
                 Log.e("Everis", "Protected storage unavailable; original data preserved")
             }
         }
+    }
+
+    /** Returns once the stored diary is on screen plus a short settle time for the splash exit. */
+    private suspend fun awaitFirstContent() {
+        snapshotFlow { state.loaded }.first { it }
+        delay(STARTUP_SETTLE_MILLIS)
     }
 
     fun warmTeacherNames(university: String) {
@@ -389,6 +410,7 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
     fun setBlackTheme(value: Boolean) = mutate({ it.put("blackTheme", value) }, optimistic = { it.copy(blackTheme = value) })
     fun setHaptics(value: Boolean) = mutate({ it.put("hapticsEnabled", value) }, optimistic = { it.copy(hapticsEnabled = value) })
     fun setNewDock(value: Boolean) = mutate({ it.put("newDock", value) }, optimistic = { it.copy(newDock = value) })
+    fun setFestiveDecor(value: Boolean) = mutate({ it.put("festiveDecor", value) }, optimistic = { it.copy(festiveDecor = value) })
     fun setPerformanceMode(value: Boolean) = mutate({ it.put("performanceMode", value) }, optimistic = { it.copy(performanceMode = value) })
     fun setOnlyMySubgroup(value: Boolean) {
         require(!value || state.subgroup.isNotBlank())
@@ -451,9 +473,11 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
         val group = state.group ?: return
         if (pullRefreshing) return
         pullRefreshing = true
+        Log.i("Everis", "Manual schedule refresh started")
         viewModelScope.launch {
             try {
                 val outcome = fetchSchedule(group)
+                Log.i("Everis", "Manual schedule refresh finished: $outcome")
                 if (outcome != RefreshOutcome.STALE && state.group == group) {
                     state = state.copy(scheduleFailed = false)
                     manualRefreshMessages.tryEmit(if (outcome == RefreshOutcome.UNCHANGED) R.string.schedule_no_changes else R.string.schedule_refresh_success)
@@ -461,6 +485,7 @@ class DiaryViewModel(application: Application, private val saved: androidx.lifec
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                Log.i("Everis", "Manual schedule refresh failed")
                 if (state.group == group) manualRefreshMessages.tryEmit(R.string.schedule_refresh_failed)
             } finally {
                 pullRefreshing = false

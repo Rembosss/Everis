@@ -15,7 +15,8 @@ import org.everis.security.KeyEnvelope
 class DatabaseKeyStore(context: Context) {
     private val baseFile = File(context.noBackupFilesDir, "database-key-v1.bin")
     private val file = AtomicFile(baseFile)
-    private val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    // Lazy: the first use happens on the storage thread, not while the Activity is created.
+    private val keyStore by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
     private val alias = "${context.packageName}.database-wrapping-key.v1"
 
     fun loadOrCreate(databaseExists: Boolean): ByteArray = synchronized(processLock) {

@@ -243,6 +243,8 @@
     <string name="no_published_lessons">No published classes for this day</string>
     <string name="new_dock">New dock style</string>
     <string name="new_dock_info">A compact floating dock above the content.</string>
+    <string name="winter_decor">Winter decorations</string>
+    <string name="winter_decor_info">Light snow in the background, a snow cap and a garland on the home screen. Available from 1 December to 14 January.</string>
     <string name="section_root_action">Return to section home</string>
     <string name="university_sfedu">SFedU (ICTIS)</string>
     <string name="university_iubip">Southern University (IMBL)</string>
