@@ -2,6 +2,12 @@ package org.everis.app
 
 import android.animation.ValueAnimator
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -34,8 +40,8 @@ import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Winter decor is offered from 1 December through 14 January (Old New Year), by the device date. */
-fun festiveSeason(date: LocalDate): Boolean = date.monthValue == 12 || (date.monthValue == 1 && date.dayOfMonth <= 14)
+/** Winter decor is offered all winter: from 1 December to the last day of February, by the device date. */
+fun festiveSeason(date: LocalDate): Boolean = date.monthValue == 12 || date.monthValue <= 2
 
 /** Seconds since the decor became visible (null while it must stay still) and its fade-in, 0..1. */
 internal class FestiveDecor(val clock: State<Float>?, val snow: Boolean, val appear: State<Float>)
@@ -82,44 +88,63 @@ internal fun rememberFestiveDecor(enabled: Boolean): FestiveDecor? {
 private class Flake(val x: Float, val y: Float, val radius: Float, val speed: Float, val sway: Float,
     val frequency: Float, val phase: Float, val alpha: Float)
 
-/** Sparse, slow snow behind the content. Cards stay opaque, so flakes appear only in gaps. */
+private val flakes: List<Flake> = Random(20261201).let { random ->
+    List(72) {
+        val near = random.nextFloat() < .32f
+        Flake(x = random.nextFloat(), y = random.nextFloat(),
+            radius = if (near) 2.1f + random.nextFloat() * 1.3f else 1.1f + random.nextFloat() * .9f,
+            speed = if (near) 30f + random.nextFloat() * 16f else 14f + random.nextFloat() * 12f,
+            sway = 6f + random.nextFloat() * 14f, frequency = .25f + random.nextFloat() * .45f,
+            phase = random.nextFloat() * 2f * PI.toFloat(),
+            alpha = if (near) .7f + random.nextFloat() * .3f else .35f + random.nextFloat() * .3f)
+    }
+}
+
+/** Where a background sits in the window; written on placement, read only while drawing. */
+private class SnowOrigin { var offset = Offset.Zero }
+
+/**
+ * The screen background with winter snow on top of it (behind the content). Flakes live in
+ * window coordinates, so nested screens with their own opaque background (Settings, Timetable,
+ * the calendar list) all draw the same snowfall without seams, and snow stays put while pages
+ * slide. Outside the season, with decor off or still motion, this is just [background].
+ */
 @Composable
-internal fun Snowfall(modifier: Modifier = Modifier) {
-    val decor = LocalFestiveDecor.current ?: return
-    val clock = decor.clock ?: return
-    if (!decor.snow) return
+internal fun Modifier.winterBackground(color: Color = MaterialTheme.colorScheme.background): Modifier {
+    val base = this.background(color)
+    val decor = LocalFestiveDecor.current ?: return base
+    val clock = decor.clock ?: return base
+    if (!decor.snow) return base
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < .5f
     val tint = if (dark) lerp(Color.White, scheme.primary, .16f) else lerp(scheme.primary, scheme.outlineVariant, .35f)
     val strength = if (dark) .6f else .34f
-    val flakes = remember {
-        val random = Random(20261201)
-        List(72) {
-            val near = random.nextFloat() < .32f
-            Flake(x = random.nextFloat(), y = random.nextFloat(),
-                radius = if (near) 2.1f + random.nextFloat() * 1.3f else 1.1f + random.nextFloat() * .9f,
-                speed = if (near) 30f + random.nextFloat() * 16f else 14f + random.nextFloat() * 12f,
-                sway = 6f + random.nextFloat() * 14f, frequency = .25f + random.nextFloat() * .45f,
-                phase = random.nextFloat() * 2f * PI.toFloat(),
-                alpha = if (near) .7f + random.nextFloat() * .3f else .35f + random.nextFloat() * .3f)
-        }
-    }
-    Canvas(modifier) {
+    val window = LocalWindowInfo.current.containerSize
+    val origin = remember { SnowOrigin() }
+    return base.onGloballyPositioned { origin.offset = it.positionInRoot() }.drawBehind {
         val t = clock.value
         val shown = decor.appear.value
         val unit = density
-        // Density by area: a phone shows ~40 flakes, a tablet does not become a blizzard.
-        val count = (size.width * size.height / (unit * unit) / 9000f).toInt().coerceIn(18, flakes.size)
+        val width = window.width.toFloat().takeIf { it > 0f } ?: size.width
+        val height = window.height.toFloat().takeIf { it > 0f } ?: size.height
+        // Density by window area: a phone shows ~40 flakes, a tablet does not become a blizzard.
+        val count = (width * height / (unit * unit) / 9000f).toInt().coerceIn(18, flakes.size)
         val margin = 12f * unit
-        val travel = size.height + margin * 2
-        for (index in 0 until count) {
-            val flake = flakes[index]
-            val y = ((flake.y * travel + flake.speed * unit * t) % travel) - margin
-            val x = flake.x * size.width + sin(t * flake.frequency + flake.phase) * flake.sway * unit
-            val radius = flake.radius * unit
-            val color = tint.copy(alpha = strength * flake.alpha * shown)
-            if (flake.radius > 2f) drawCircle(color.copy(alpha = color.alpha * .22f), radius * 2f, Offset(x, y))
-            drawCircle(color, radius, Offset(x, y))
+        val travel = height + margin * 2
+        val left = origin.offset.x
+        val top = origin.offset.y
+        clipRect {
+            for (index in 0 until count) {
+                val flake = flakes[index]
+                val radius = flake.radius * unit
+                val y = ((flake.y * travel + flake.speed * unit * t) % travel) - margin - top
+                if (y < -radius * 2 || y > size.height + radius * 2) continue
+                val x = flake.x * width + sin(t * flake.frequency + flake.phase) * flake.sway * unit - left
+                if (x < -radius * 2 || x > size.width + radius * 2) continue
+                val color = tint.copy(alpha = strength * flake.alpha * shown)
+                if (flake.radius > 2f) drawCircle(color.copy(alpha = color.alpha * .22f), radius * 2f, Offset(x, y))
+                drawCircle(color, radius, Offset(x, y))
+            }
         }
     }
 }

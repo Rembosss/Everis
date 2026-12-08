@@ -78,7 +78,7 @@ fun TimetableScreen(diary: DiaryViewModel) {
     }
     val teacherSupported = org.everis.app.data.UniversitySources.supportsTeacherTimetable(university)
     val route = if (!searching || !currentSource || !teacherSupported) "calendar" else selectedId?.let { "teacher:$it" } ?: "search"
-    AnimatedContent(route, label = "timetable destination", modifier = Modifier.fillMaxSize().clipToBounds().background(MaterialTheme.colorScheme.background),
+    AnimatedContent(route, label = "timetable destination", modifier = Modifier.fillMaxSize().clipToBounds().winterBackground(),
         transitionSpec = { screenTransition(if (targetState == "calendar" || (targetState == "search" && initialState.startsWith("teacher:"))) -1 else 1, diary.state.performanceMode) }) { page ->
       pages.SaveableStateProvider(if (page.startsWith("teacher:")) "$university:$page" else page) {
         when {

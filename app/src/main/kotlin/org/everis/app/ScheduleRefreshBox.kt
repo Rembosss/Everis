@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import kotlin.math.abs
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -35,11 +36,21 @@ internal fun ScheduleRefreshBox(diary: DiaryViewModel, modifier: Modifier, conte
     val pull = rememberPullToRefreshState()
     val active = LocalScreenActive.current
     val message = LocalAppMessage.current
+    val haptics = LocalEverisHaptics.current
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(diary, active, owner) {
         if (active) owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-            diary.pullMessages.collect { message(it) }
+            diary.pullMessages.collect {
+                // The result is felt as well as shown: a confirmation, or a distinct rejection.
+                if (it == R.string.schedule_refresh_failed) haptics?.reject() else haptics?.confirm()
+                message(it)
+            }
         }
+    }
+    // One light click when the pull reaches the refresh threshold, again only after backing off.
+    androidx.compose.runtime.LaunchedEffect(pull, active) {
+        if (active) androidx.compose.runtime.snapshotFlow { pull.distanceFraction >= 1f }
+            .distinctUntilChanged().collect { reached -> if (reached) haptics?.select() }
     }
     // A pager fling or a nested scroll settling at the top is not a manual refresh.
     val gesture = remember { longArrayOf(0L) }

@@ -205,8 +205,7 @@ private fun MainScreens(diary: DiaryViewModel) {
                             transitionSpec = { screenTransition(targetState.direction, diary.state.performanceMode) }) { current ->
                             holder.SaveableStateProvider(current.index) {
                                 CompositionLocalProvider(LocalScreenActive provides (current.index == tab), LocalSectionReset provides sectionResets[current.index]) {
-                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                                        Snowfall(Modifier.matchParentSize())
+                                    Box(Modifier.fillMaxSize().winterBackground()) {
                                         when (current.index) {
                                             0 -> DailySchedule(diary)
                                             1 -> DisciplinesScreen(diary)

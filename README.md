@@ -19,7 +19,7 @@
 
 Everis shows your university timetable, keeps your homework next to the right class and reminds you about deadlines. Pick your university and group once. After that, the timetable works without the internet, and Everis checks it for changes on its own.
 
-**Latest version: 0.3.2-beta** · [What’s new](docs/CHANGELOG_0.3.2_BETA.md) · [Download the APK](https://github.com/Rembosss/Everis/releases/latest)
+**Latest version: 0.3.3-beta** · [What’s new](docs/CHANGELOG_0.3.3_BETA.md) · [Download the APK](https://github.com/Rembosss/Everis/releases/latest)
 
 ### What it can do
 
@@ -81,7 +81,7 @@ This project was made possible by donors, plenty of caffeine, Codex, and good mu
 
 Everis показывает расписание вашего вуза, хранит домашние задания рядом с нужной парой и напоминает о сроках. Один раз выберите вуз и группу: дальше расписание работает без интернета, а Everis сам проверяет, не изменилось ли оно.
 
-**Последняя версия: 0.3.2-beta** · [Что нового](docs/CHANGELOG_0.3.2_BETA.md#русский) · [Скачать APK](https://github.com/Rembosss/Everis/releases/latest)
+**Последняя версия: 0.3.3-beta** · [Что нового](docs/CHANGELOG_0.3.3_BETA.md#русский) · [Скачать APK](https://github.com/Rembosss/Everis/releases/latest)
 
 ### Возможности
 

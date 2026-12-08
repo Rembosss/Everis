@@ -12,8 +12,10 @@ class FestiveSeasonTest {
         assertTrue(festiveSeason(LocalDate.of(2026, 12, 1)))
         assertTrue(festiveSeason(LocalDate.of(2026, 12, 31)))
         assertTrue(festiveSeason(LocalDate.of(2027, 1, 1)))
-        assertTrue(festiveSeason(LocalDate.of(2027, 1, 14)))
-        assertFalse(festiveSeason(LocalDate.of(2027, 1, 15)))
+        assertTrue(festiveSeason(LocalDate.of(2027, 1, 15)))
+        assertTrue(festiveSeason(LocalDate.of(2027, 2, 28)))
+        assertTrue(festiveSeason(LocalDate.of(2028, 2, 29)))
+        assertFalse(festiveSeason(LocalDate.of(2027, 3, 1)))
         assertFalse(festiveSeason(LocalDate.of(2027, 7, 1)))
     }
 

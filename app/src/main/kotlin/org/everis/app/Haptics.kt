@@ -19,6 +19,7 @@ class EverisHaptics(private val view: View, private val enabled: () -> Boolean) 
         perform(if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK)
     }
     fun confirm() = perform(HapticFeedbackConstants.CONFIRM)
+    fun reject() = perform(HapticFeedbackConstants.REJECT)
     fun toggle(on: Boolean) = perform(if (Build.VERSION.SDK_INT >= 34) {
         if (on) HapticFeedbackConstants.TOGGLE_ON else HapticFeedbackConstants.TOGGLE_OFF
     } else HapticFeedbackConstants.CLOCK_TICK)

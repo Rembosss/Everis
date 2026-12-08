@@ -81,7 +81,7 @@ fun SettingsScreen(diary: DiaryViewModel) {
     AnimatedContent(targetState = page, label = "settings page", contentKey = { it },
         modifier = Modifier.fillMaxSize().clipToBounds().background(MaterialTheme.colorScheme.background),
         transitionSpec = { screenTransition(if (targetState == "root") -1 else 1, state.performanceMode) }) { current ->
-      Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+      Box(Modifier.fillMaxSize().winterBackground()) {
         if (current == "about") AboutScreen(diary) { page = "root" }
         else Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)) {
